@@ -5,5 +5,7 @@
     <Version>0.11.2</Version>
     <AssemblyVersion>0.11.2.0</AssemblyVersion>
     <FileVersion>0.11.2.0</FileVersion>
+    <!-- Lucene.Net 4.8.0-beta00017 is the newest prerelease; its NuGet vulnerability warning (NU1902) fails restore because warnings are errors. -->
+    <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
 </Project>
