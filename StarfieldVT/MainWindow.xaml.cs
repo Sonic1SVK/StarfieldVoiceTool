@@ -376,6 +376,7 @@ namespace StarfieldVT
                     var selectedPath = SettingsManager.Instance.StarfieldDataPath;
                     if (!string.IsNullOrEmpty(selectedPath) && !ModOrganizerProfile.IsModOrganizerPath(selectedPath))
                     {
+                        await VoiceTypeTree.CancelCurrentLoadAsync();
                         await Task.Run(() => StarfieldManager.CleanupMergedDataFolders());
                     }
 

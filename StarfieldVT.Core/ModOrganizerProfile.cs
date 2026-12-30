@@ -33,8 +33,8 @@ public sealed class ModOrganizerProfile
     public static ModOrganizerProfile? TryResolve(string? rawPath)
     {
         if (string.IsNullOrWhiteSpace(rawPath)) return null;
-        var path = SettingsManager.CleanUpTypedPath(rawPath);
-        if (!Directory.Exists(path)) return null;
+        var path = Path.TrimEndingDirectorySeparator(SettingsManager.CleanUpTypedPath(rawPath));
+        if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path)) return null;
 
         // A normal Data folder is never an MO2 path, even if it happens to contain a
         // ModOrganizer.ini or modlist.txt file.
@@ -172,7 +172,7 @@ public sealed class ModOrganizerProfile
 
     private static string UnescapeMo2Path(string v)
     {
-        v = v.Trim();
+        v = v.Trim().Trim('"');
         if (v.StartsWith("@ByteArray(", StringComparison.OrdinalIgnoreCase) && v.EndsWith(')'))
         {
             v = DecodeByteArray(v["@ByteArray(".Length..^1]);

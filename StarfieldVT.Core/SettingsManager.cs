@@ -155,9 +155,17 @@ public class SettingsManager
     {
         path = CleanUpTypedPath(path);
         if (path.Length == 0) return null;
-        if (IsDataFolder(path)) return path;
 
         var dataSubfolder = Path.Combine(path, "Data");
+        try
+        {
+            if (IsDataFolder(path)) return path;
+        }
+        catch (InvalidOperationException) when (File.Exists(Path.Combine(dataSubfolder, "Starfield.esm")))
+        {
+            return dataSubfolder;
+        }
+
         if (IsDataFolder(dataSubfolder)) return dataSubfolder;
         var mo2 = ModOrganizerProfile.TryResolve(path);
         return mo2 != null ? path : null;

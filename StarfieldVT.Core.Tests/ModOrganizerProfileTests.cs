@@ -624,6 +624,74 @@ selected_profile={ByteArray(profileName)}
         Assert.Contains("Starfield.esm", ex.Message);
     }
 
+    [Fact]
+    public void NormalizeDataFolder_ReturnsDataSubfolder_WhenInstallFolderHasBrokenMo2Ini()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        using var root = new TempDir();
+        var installDir = Path.Combine(root.Path, "Starfield");
+        var dataDir = Path.Combine(installDir, "Data");
+        Directory.CreateDirectory(dataDir);
+        File.WriteAllText(Path.Combine(dataDir, "Starfield.esm"), "base");
+        // Broken MO2 ini in install root would make TryResolve throw; NormalizeDataFolder should
+        // still accept the install folder because its Data subfolder is valid.
+        File.WriteAllText(Path.Combine(installDir, "ModOrganizer.ini"),
+            "[General]\nselected_profile=@ByteArray(Missing)\n");
+
+        var result = SettingsManager.NormalizeDataFolder(installDir);
+
+        Assert.Equal(dataDir, result);
+    }
+
+    [UnixFact]
+    public void TryResolve_ThrowsWindowsOnlyMessage_OnUnix()
+    {
+        using var root = new TempDir();
+        var instance = Path.Combine(root.Path, "MO2");
+        Directory.CreateDirectory(instance);
+        File.WriteAllText(Path.Combine(instance, "ModOrganizer.ini"), "[General]\nselected_profile=@ByteArray(Default)\n");
+
+        var ex = Assert.Throws<InvalidOperationException>(() => ModOrganizerProfile.TryResolve(instance));
+
+        Assert.Contains("Windows", ex.Message);
+    }
+
+    [Fact]
+    public void TryResolve_AcceptsProfileFolderWithTrailingSeparator()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        using var root = new TempDir();
+        var layout = CreateMo2Layout(root.Path);
+
+        var result = ModOrganizerProfile.TryResolve(layout.ProfileDir + Path.DirectorySeparatorChar);
+
+        Assert.NotNull(result);
+        Assert.Equal(layout.ProfileDir, result.ProfileDir);
+    }
+
+    [Fact]
+    public void TryResolve_DecodesQuotedByteArrayProfileNameWithComma()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        using var root = new TempDir();
+        var layout = CreateMo2Layout(root.Path);
+        var profileName = "Vanilla, tweaked";
+        var profileDir = Path.Combine(Path.GetDirectoryName(layout.ProfileDir)!, profileName);
+        Directory.CreateDirectory(profileDir);
+        File.Copy(Path.Combine(layout.ProfileDir, "modlist.txt"), Path.Combine(profileDir, "modlist.txt"));
+        File.Copy(Path.Combine(layout.ProfileDir, "plugins.txt"), Path.Combine(profileDir, "plugins.txt"));
+
+        var iniPath = Path.Combine(layout.InstanceRoot, "ModOrganizer.ini");
+        var ini = File.ReadAllText(iniPath)
+            .Replace("selected_profile=@ByteArray(Default)", $"selected_profile=\"@ByteArray({profileName})\"");
+        File.WriteAllText(iniPath, ini);
+
+        var result = ModOrganizerProfile.TryResolve(layout.InstanceRoot);
+
+        Assert.NotNull(result);
+        Assert.Equal(profileDir, result.ProfileDir);
+    }
+
     private static string ByteArray(string value)
     {
         var sb = new StringBuilder("@ByteArray(");

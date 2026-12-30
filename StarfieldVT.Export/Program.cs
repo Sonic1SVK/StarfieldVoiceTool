@@ -133,7 +133,16 @@ public static class Program
     {
         var sourcePath = FindGame(options);
         if (sourcePath == null) return ExportOptions.ExitNoGame;
-        var resolved = StarfieldManager.ResolvePath(sourcePath, rematerialize: true);
+        StarfieldManager.ResolvedGamePath resolved;
+        try
+        {
+            resolved = StarfieldManager.ResolvePath(sourcePath, rematerialize: true);
+        }
+        catch (InvalidOperationException ex)
+        {
+            Log.Error("{Message}", ex.Message);
+            return ExportOptions.ExitNoGame;
+        }
         var dataPath = resolved.DataPath;
         Log.Debug("Starfield Data folder {DataPath} (source {SourcePath})", dataPath, sourcePath);
 
@@ -149,10 +158,17 @@ public static class Program
     {
         if (options.GameFolder != null)
         {
-            var data = SettingsManager.NormalizeDataFolder(options.GameFolder);
-            if (data != null) return Path.GetFullPath(data);
-            Log.Error("No Starfield.esm in {Folder} or its Data folder. Give --game the game's Data folder, e.g. " +
-                      "--game \"C:\\Program Files (x86)\\Steam\\steamapps\\common\\Starfield\\Data\"", options.GameFolder);
+            try
+            {
+                var data = SettingsManager.NormalizeDataFolder(options.GameFolder);
+                if (data != null) return Path.GetFullPath(data);
+                Log.Error("No Starfield.esm in {Folder} or its Data folder. Give --game the game's Data folder, e.g. " +
+                          "--game \"C:\\Program Files (x86)\\Steam\\steamapps\\common\\Starfield\\Data\"", options.GameFolder);
+            }
+            catch (InvalidOperationException ex)
+            {
+                Log.Error("{Message}", ex.Message);
+            }
             return null;
         }
 
