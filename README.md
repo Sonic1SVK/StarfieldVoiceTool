@@ -46,7 +46,7 @@ Leave out `--list` and add `--out <folder>` to write the `.wav` files; see [Bulk
 6. Plugins are listed by file name, so a Creation may appear under a name that differs from its store title (Watchtower is `kinggathcreations_spaceship.esm`). Only plugins with voiced lines are listed.
 7. The filter box under the lines searches the dialogue text. It supports [Lucene syntax](https://lucene.apache.org/core/4_8_0/queryparser/org/apache/lucene/queryparser/classic/package-summary.html#package_description) such as `"exact phrase"`, `capt*` and `ship AND crew`. With nothing selected, it searches every plugin.
    * A search for several words finds lines with any of them. The closest matches come first.
-   * A `?` at the end of a word is a question mark, so `What?` finds the word "what". Inside a word it stands for any one letter, as in `sh?p`.
+   * A `?` at the end of a word is a question mark, so `What?` finds the word "what". Inside a word it stands for any one letter, as in `sh?p`. A search that uses such a pattern, or a `*`, is read as Lucene syntax throughout.
    * Common words such as `the` and `no` are left out of a search that has other words. On their own they are searched.
 
 ## Sound effects

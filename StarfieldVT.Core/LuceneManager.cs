@@ -29,10 +29,10 @@ public class LuceneManager : IDisposable
     private static readonly Analyzer EveryWord = new PerFieldAnalyzerWrapper(
         new StandardAnalyzer(AppLuceneVersion, Lucene.Net.Analysis.Util.CharArraySet.Empty), PerFieldAnalyzers);
     private static readonly Analyzer NoCommonWords = new PerFieldAnalyzerWrapper(new StandardAnalyzer(AppLuceneVersion), PerFieldAnalyzers);
-    // A "?" that ends a word is a question mark, as in "What?". Inside a word it stays a wildcard, as in "sh?p".
-    private static readonly Regex QuestionMark = new(@"(?<!\\)\?(?=\?*(?:[^\w*?]|$))", RegexOptions.CultureInvariant);
-    // A ":" is punctuation, as in "Warning: combat", except after the name of a field in the index.
-    private static readonly Regex Colon = new(@"(?<!\\)(?<!\b(?:dialogue|master|wemPath|voiceType)):", RegexOptions.CultureInvariant);
+    // Punctuation in dialogue: a "?" that ends a word ("What?"), and a ":" that isn't after a field name ("Warning: combat").
+    private static readonly Regex Punctuation = new(@"\?+(?![\w?])|(?<!\b(?:dialogue|master|wemPath|voiceType)):", RegexOptions.CultureInvariant);
+    // A search with any of these besides that punctuation uses Lucene's patterns, such as "sh?p" or "*:*".
+    private static readonly char[] PatternSyntax = @"*?/\[]{}^~".ToCharArray();
     private readonly IndexWriterConfig _indexConfig;
     private readonly FSDirectory _dir;
     private readonly IndexWriter _writer;
@@ -96,13 +96,13 @@ public class LuceneManager : IDisposable
     /// <summary>
     /// Parse what the user typed into the filter box. Lucene syntax (phrases, wildcards, AND/OR) works
     /// when it is well formed; anything else, like a lone quote or bracket, is searched literally. A
-    /// question mark after a word and a colon are punctuation, not syntax.
+    /// question mark after a word and a colon are punctuation, unless the search also uses patterns.
     /// </summary>
     public static Query ParseUserQuery(QueryParser parser, string searchText)
     {
         try
         {
-            return parser.Parse(Colon.Replace(QuestionMark.Replace(searchText, @"\?"), @"\:"));
+            return parser.Parse(EscapePunctuation(searchText));
         }
         catch (ParseException)
         {
@@ -110,6 +110,11 @@ public class LuceneManager : IDisposable
             return parser.Parse(QueryParserBase.Escape(searchText.ToLowerInvariant()));
         }
     }
+
+    private static string EscapePunctuation(string searchText) =>
+        Punctuation.Replace(searchText, "").IndexOfAny(PatternSyntax) >= 0
+            ? searchText
+            : Punctuation.Replace(searchText, match => QueryParserBase.Escape(match.Value));
 
     /// <summary>The query for a search text. When it has only common words, such as "No", they are searched.</summary>
     private static Query BuildTextQuery(string searchText)

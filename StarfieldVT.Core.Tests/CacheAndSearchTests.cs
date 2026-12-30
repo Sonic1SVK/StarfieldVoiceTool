@@ -281,6 +281,10 @@ public class SearchQueryTests
     [InlineData("dialogue:ship", "The ship is ready.")]
     [InlineData("ship AND ready", "The ship is ready.")]
     [InlineData("?", "")]
+    // Lucene's own patterns are parsed as written
+    [InlineData("*:* NOT ship", "What?|What are you doing?|No.|Warning: Combat protocols active.")]
+    [InlineData("/ships?/", "The ship is ready.")]
+    [InlineData("comba*? OR sh?p", "The ship is ready.|Warning: Combat protocols active.")]
     public void FreeTextSearch_FindsTheLinesThatWereTyped(string search, string expected)
     {
         using var dir = new TempDir();
