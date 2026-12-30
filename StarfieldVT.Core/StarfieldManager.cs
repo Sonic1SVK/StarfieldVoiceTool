@@ -68,7 +68,7 @@ public class StarfieldManager
             }
             else
             {
-                CleanupMergedDataFolders(appData);
+                // Do not clean up merged folders here: another copy of the tool may still be using one.
                 resolved = new ResolvedGamePath(sourcePath, null, null);
             }
 
@@ -86,27 +86,41 @@ public class StarfieldManager
         return Path.Combine(appDataFolder, $"mo2_merged_data_{hash[..16]}");
     }
 
-    private static void CleanupMergedDataFolders(string appDataFolder)
+    /// <summary>
+    /// Delete MO2 merged Data folders left from earlier profiles. Called only when the user chooses a
+    /// normal Data folder in File &gt; Set Game Path, never from ResolvePath.
+    /// </summary>
+    public static void CleanupMergedDataFolders(string? appDataFolder = null)
     {
-        try
+        var appData = appDataFolder ?? AppDataFolder.GetAppDataFolder();
+        lock (_lock)
         {
-            if (!Directory.Exists(appDataFolder)) return;
-            foreach (var dir in Directory.EnumerateDirectories(appDataFolder, "mo2_merged_data*"))
+            try
             {
-                try
+                if (Directory.Exists(appData))
                 {
-                    Directory.Delete(dir, recursive: true);
-                    Log.Information("Deleted old MO2 merged Data folder {Path}", dir);
-                }
-                catch (Exception ex)
-                {
-                    Log.Warning(ex, "Could not delete old MO2 merged Data folder {Path}", dir);
+                    foreach (var dir in Directory.EnumerateDirectories(appData, "mo2_merged_data*"))
+                    {
+                        try
+                        {
+                            Directory.Delete(dir, recursive: true);
+                            Log.Information("Deleted old MO2 merged Data folder {Path}", dir);
+                        }
+                        catch (Exception ex)
+                        {
+                            Log.Warning(ex, "Could not delete old MO2 merged Data folder {Path}", dir);
+                        }
+                    }
                 }
             }
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "Could not clean up old MO2 merged Data folders in {Path}", appDataFolder);
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "Could not clean up old MO2 merged Data folders in {Path}", appData);
+            }
+
+            _cachedSourcePath = null;
+            _cachedAppDataFolder = null;
+            _cachedResolvedPath = null;
         }
     }
 

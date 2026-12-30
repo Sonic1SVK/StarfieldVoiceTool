@@ -373,6 +373,12 @@ namespace StarfieldVT
                 // the cache fingerprint includes the data folder, so a new path rebuilds automatically
                 if (await PromptForGamePath())
                 {
+                    var selectedPath = SettingsManager.Instance.StarfieldDataPath;
+                    if (!string.IsNullOrEmpty(selectedPath) && !ModOrganizerProfile.IsModOrganizerPath(selectedPath))
+                    {
+                        await Task.Run(() => StarfieldManager.CleanupMergedDataFolders());
+                    }
+
                     await ReloadTreeAndSounds(bustCache: false);
                 }
             }

@@ -547,7 +547,7 @@ selected_profile={ByteArray(profileName)}
     }
 
     [Fact]
-    public void ResolvePath_DeletesMergedFolders_WhenSwitchingToPlainDataFolder()
+    public void ResolvePath_LeavesMergedFoldersAlone_WhenResolvingPlainDataFolder()
     {
         if (!OperatingSystem.IsWindows()) return;
         using var root = new TempDir();
@@ -568,9 +568,60 @@ selected_profile={ByteArray(profileName)}
 
         Assert.Equal(plainData, plain.DataPath);
         Assert.Null(plain.Mo2Profile);
+        Assert.True(Directory.Exists(mo2.DataPath));
+        Assert.True(Directory.Exists(stale));
+    }
+
+    [Fact]
+    public void CleanupMergedDataFolders_DeletesOnlyMergedFolders()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        using var root = new TempDir();
+        var layout = CreateMo2Layout(root.Path);
+        using var appData = new TempDir();
+        var stale = Path.Combine(appData.Path, "mo2_merged_data_old");
+        Directory.CreateDirectory(stale);
+        var keep = Path.Combine(appData.Path, "keep");
+        Directory.CreateDirectory(keep);
+
+        var mo2 = StarfieldManager.ResolvePath(layout.ProfileDir, rematerialize: true, appDataFolder: appData.Path);
+        Assert.True(Directory.Exists(mo2.DataPath));
+        Assert.True(Directory.Exists(stale));
+
+        StarfieldManager.CleanupMergedDataFolders(appData.Path);
+
         Assert.False(Directory.Exists(mo2.DataPath));
         Assert.False(Directory.Exists(stale));
+        Assert.True(Directory.Exists(keep));
         Assert.Empty(Directory.GetDirectories(appData.Path, "mo2_merged_data*"));
+    }
+
+    [Fact]
+    public void TryResolve_ThrowsWhenIniGamePathFolderIsMissing()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        using var root = new TempDir();
+        var layout = CreateMo2Layout(root.Path);
+        var gameDir = Path.GetDirectoryName(layout.GameDataDir)!;
+        Directory.Delete(gameDir, recursive: true);
+
+        var ex = Assert.Throws<InvalidOperationException>(() => ModOrganizerProfile.TryResolve(layout.ProfileDir));
+        Assert.Contains("gamePath", ex.Message);
+        Assert.Contains(gameDir, ex.Message);
+        Assert.Contains("does not exist", ex.Message);
+    }
+
+    [Fact]
+    public void TryResolve_ThrowsWhenIniGamePathHasNoStarfieldEsm()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        using var root = new TempDir();
+        var layout = CreateMo2Layout(root.Path);
+        File.Delete(Path.Combine(layout.GameDataDir, "Starfield.esm"));
+
+        var ex = Assert.Throws<InvalidOperationException>(() => ModOrganizerProfile.TryResolve(layout.ProfileDir));
+        Assert.Contains("gamePath", ex.Message);
+        Assert.Contains("Starfield.esm", ex.Message);
     }
 
     private static string ByteArray(string value)

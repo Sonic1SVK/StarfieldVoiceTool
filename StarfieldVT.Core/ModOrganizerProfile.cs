@@ -98,13 +98,26 @@ public sealed class ModOrganizerProfile
         if (!Directory.Exists(profileDir)) return null;
 
         string? baseData = null;
-        if (ini.TryGetValue("gamePath", out var rawGamePath))
+        var iniPath = Path.Combine(instanceRoot, "ModOrganizer.ini");
+        if (ini.TryGetValue("gamePath", out var rawGamePath) && !string.IsNullOrWhiteSpace(rawGamePath))
         {
             var cleaned = UnescapeMo2Path(rawGamePath);
-            if (File.Exists(Path.Combine(cleaned, "Data", "Starfield.esm")))
-                baseData = Path.Combine(cleaned, "Data");
-            else if (File.Exists(Path.Combine(cleaned, "Starfield.esm")))
-                baseData = cleaned;
+            if (!string.IsNullOrWhiteSpace(cleaned))
+            {
+                if (!Directory.Exists(cleaned))
+                    throw new InvalidOperationException(
+                        $"The game folder \"{cleaned}\" from gamePath in \"{iniPath}\" does not exist. " +
+                        "Start Mod Organizer 2 and check its game folder setting, or point the tool to Starfield's Data folder instead.");
+
+                if (File.Exists(Path.Combine(cleaned, "Data", "Starfield.esm")))
+                    baseData = Path.Combine(cleaned, "Data");
+                else if (File.Exists(Path.Combine(cleaned, "Starfield.esm")))
+                    baseData = cleaned;
+                else
+                    throw new InvalidOperationException(
+                        $"gamePath in \"{iniPath}\" points to \"{cleaned}\", but no Starfield.esm was found there or in its Data folder. " +
+                        "Start Mod Organizer 2 and check its game folder setting, or point the tool to Starfield's Data folder instead.");
+            }
         }
 
         baseData ??= SettingsManager.Instance.TryAutoDetectGamePath();
