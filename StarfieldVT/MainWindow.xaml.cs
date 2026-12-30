@@ -63,6 +63,7 @@ namespace StarfieldVT
             InitializeComponent();
             DataContext = _mainWindowModel;
             IncludeAllModVoicesMenuItem.IsChecked = SettingsManager.Instance.IncludeAllModVoices;
+            UpdateThemeMenuChecks(SettingsManager.Instance.UiTheme);
             _mainWindowModel.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(MainWindowModel.SearchBarText)) ShowVoiceTypeFilterInTable();
@@ -376,9 +377,9 @@ namespace StarfieldVT
 
         private void UpdateThemeMenuChecks(string? theme)
         {
-            ThemeModernDarkMenuItem.IsChecked = theme == ""ModernDark"";
-            ThemeModernLightMenuItem.IsChecked = theme == ""ModernLight"";
-            ThemeClassicMenuItem.IsChecked = theme is not (""ModernDark"" or ""ModernLight"");
+            ThemeModernDarkMenuItem.IsChecked = theme == "ModernDark";
+            ThemeModernLightMenuItem.IsChecked = theme == "ModernLight";
+            ThemeClassicMenuItem.IsChecked = theme is not ("ModernDark" or "ModernLight");
         }
 
         private void SetTheme(string theme)
@@ -388,9 +389,9 @@ namespace StarfieldVT
             UpdateThemeMenuChecks(theme);
         }
 
-        private void ThemeModernDark_Click(object? sender, RoutedEventArgs e) => SetTheme(""ModernDark"");
-        private void ThemeModernLight_Click(object? sender, RoutedEventArgs e) => SetTheme(""ModernLight"");
-        private void ThemeClassic_Click(object? sender, RoutedEventArgs e) => SetTheme(""Classic"");
+        private void ThemeModernDark_Click(object? sender, RoutedEventArgs e) => SetTheme("ModernDark");
+        private void ThemeModernLight_Click(object? sender, RoutedEventArgs e) => SetTheme("ModernLight");
+        private void ThemeClassic_Click(object? sender, RoutedEventArgs e) => SetTheme("Classic");
         private async void About_Click(object sender, RoutedEventArgs e)
         {
             try

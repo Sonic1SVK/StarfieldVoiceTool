@@ -36,24 +36,21 @@ namespace StarfieldVT
             if (fluentTheme == null) return;
 
             var isModern = theme is "ModernDark" or "ModernLight";
-            app.RequestedThemeVariant = theme switch
-            {
-                "ModernDark" => ThemeVariant.Dark,
-                "ModernLight" => ThemeVariant.Light,
-                _ => ThemeVariant.Default,
-            };
+
+            fluentTheme.Palettes.Remove(ThemeVariant.Dark);
+            fluentTheme.Palettes.Remove(ThemeVariant.Light);
 
             if (isModern)
             {
-                fluentTheme.Palettes.Clear();
                 fluentTheme.Palettes[ThemeVariant.Dark] = BuildDarkPalette();
                 fluentTheme.Palettes[ThemeVariant.Light] = BuildLightPalette();
                 EnsureModernStyles(app);
+                app.RequestedThemeVariant = theme == "ModernDark" ? ThemeVariant.Dark : ThemeVariant.Light;
             }
             else
             {
-                fluentTheme.Palettes.Clear();
                 RemoveModernStyles(app);
+                app.RequestedThemeVariant = ThemeVariant.Default;
             }
         }
 
