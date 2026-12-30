@@ -111,11 +111,22 @@ public class VoiceArchiveManager
         {
             Log.Information("Reading voice archive {Archive}", archive.Name);
             // other archives also hold sound effects; only sound/voice files are dialogue
-            yield return Archive.CreateReader(GameRelease.Starfield, archive).Files
-                .Where(file => _includeAllModVoices
-                    ? VoicePaths.IsVoiceFilePath(file.Path)
-                    : file.Path.EndsWith(".wem", StringComparison.OrdinalIgnoreCase))
-                .ToList();
+            List<IArchiveFile> files;
+            try
+            {
+                files = Archive.CreateReader(GameRelease.Starfield, archive).Files
+                    .Where(file => _includeAllModVoices
+                        ? VoicePaths.IsVoiceFilePath(file.Path)
+                        : file.Path.EndsWith(".wem", StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "Could not read archive {Archive}; its voice files are skipped", archive.Name);
+                continue;
+            }
+
+            yield return files;
         }
     }
 
