@@ -75,7 +75,7 @@ To also check conversion on real files, set `STARFIELDVT_TEST_WEM_DIR` to a fold
 | Find the log, or details for a bug report | In the app: **Help** → **Open Log Folder**; **Help** → **About Starfield Voice Tool** → **Copy details** (version, OS, Data folder, log location) |
 | Report a problem | In the app: **Help** → **Report a Problem…** (opens https://github.com/taosecurity/StarfieldVoiceTool/issues) |
 | Resize the plugin list or fit a column | Drag the divider between the list and the table (the width is remembered in `settings.json`); double-click the right edge of a column header to fit it |
-| Find one line | Select a plugin or voice type on the left, then type in the filter box under the lines (Lucene syntax: `"exact phrase"`, `capt*`, `ship AND crew`) |
+| Find one line | Select a plugin or voice type on the left, then type in the filter box under the lines (Lucene syntax: `"exact phrase"`, `capt*`, `ship AND crew`). A `?` that ends a word and a colon are read as punctuation. Common English words are left out unless the search has no others |
 | Export a line | Select it, press **Export**, choose where to save the `.wav` |
 | Export many lines or sounds in the window | Select several (Ctrl+click, Shift+click) and press **Export**, or press **Export All Shown (N)** for every row the table shows; choose a folder. **Keep game folders** and **Write list.csv** (both on by default, shared by both tabs) set the layout and the index. **Cancel** stops after the current file. Over 1,000 files, the tool writes 50, then asks with a size estimate |
 | List what a bulk export would write | `.\starfieldvt-export.exe sounds --list --group WPN` or `.\starfieldvt-export.exe voices --list --plugin Starfield.esm --voice-type NPCFSarahMorgan` |

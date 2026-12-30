@@ -2,6 +2,16 @@
 
 All versions of Starfield Voice Tool, newest first. Each version's section is also its release notes on GitHub.
 
+## Unreleased
+
+### Changes
+
+- Searching the dialogue for a question such as `What?` now finds it. Before, the `?` stood for one more letter, so almost nothing was found.
+- Searching for only a common word, such as `No` or `the`, now finds the lines that have it. Before, it found nothing.
+- Searching for text with a colon, such as `Warning: combat`, now finds it. Before, it found nothing.
+- Searching within one voice type now finds the lines of every mod, also when a mod spells the voice type with different capital letters. This affects `starfieldvt-export voices --voice-type <id> --search <text>`.
+- Lucene.Net, the search library, is now 4.8.0-beta00018. The older version has a known security problem (GHSA-m739-f9cm-66x2) in a part that Voice Tool doesn't use.
+
 ## 0.11.2 (2026-12-25)
 
 ### What's new
