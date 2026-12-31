@@ -131,6 +131,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           title="Starfield Voice Tool ${GITHUB_REF_NAME#v}"
+          prerelease=false   # a tag such as v0.12.0-beta.1 must not become the "Latest" release
+          case "$GITHUB_REF_NAME" in *-*) prerelease=true ;; esac
           if out=$(gh release view "$GITHUB_REF_NAME" --json assets -q '.assets[].name' 2>&1); then
             have=0; missing=0
             for f in dist/*; do
@@ -143,9 +145,9 @@ jobs:
               gh release upload "$GITHUB_REF_NAME" $(ls dist/* | grep -v '\.sha256$')
               gh release upload "$GITHUB_REF_NAME" dist/*.sha256
             fi
-            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file release-notes.md --draft=false
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file release-notes.md --draft=false --prerelease="$prerelease"
           elif printf '%s' "$out" | grep -q 'release not found'; then
-            gh release create "$GITHUB_REF_NAME" dist/* --title "$title" --notes-file release-notes.md --verify-tag
+            gh release create "$GITHUB_REF_NAME" dist/* --title "$title" --notes-file release-notes.md --verify-tag --prerelease="$prerelease"
           else
             echo "gh release view failed: $out"; exit 1
           fi

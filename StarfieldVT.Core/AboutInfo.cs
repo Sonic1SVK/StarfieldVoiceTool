@@ -26,11 +26,12 @@ public static class AboutInfo
         "Source code: MIT. This build: GPL-3.0, because it includes Mutagen. " +
         "Third-party notices lists every bundled component and its license.";
 
-    /// <summary>The app version as people see it, e.g. "0.8.1".</summary>
+    /// <summary>The app version as people see it, e.g. "0.8.1" or "0.12.0-beta.1".</summary>
     public static string Version(Assembly assembly)
     {
-        var v = assembly.GetName().Version;
-        return v == null ? "unknown" : $"{v.Major}.{v.Minor}.{v.Build}";
+        // the build adds "+<commit>" to it
+        var v = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        return v?.Split('+')[0] ?? "unknown";
     }
 
     /// <summary>The THIRD-PARTY-NOTICES.md shipped next to the program, if it's there.</summary>

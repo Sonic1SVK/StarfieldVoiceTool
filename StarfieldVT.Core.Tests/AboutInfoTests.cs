@@ -8,7 +8,7 @@ public class AboutInfoTests
     public void VersionHasThreeParts()
     {
         var version = AboutInfo.Version(typeof(AboutInfo).Assembly);
-        Assert.Matches(@"^\d+\.\d+\.\d+$", version);
+        Assert.Matches(@"^\d+\.\d+\.\d+(-beta\.\d+)?$", version);
     }
 
     [Fact]
