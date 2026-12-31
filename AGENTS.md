@@ -4,7 +4,7 @@ Steps for an AI assistant helping someone use or build this tool. Every command 
 
 ## 1. What it is for
 
-Starfield Voice Tool is a desktop app (Windows and Linux, x64) that lists every voiced dialogue line in Starfield and in the player's installed mods, grouped by plugin and voice type. The user can search the dialogue text, play a line, and export it as a `.wav`. A second tab, **Sound Effects**, lists every Wwise sound (sound effects, ambience, music) from the game and from mods, by name, Wwise ID, folder and event; each can be played, exported as a `.wav`, or have its ID or event names copied. Since 0.10.0, both tabs export many lines or sounds at once (bulk export), and the command-line program `starfieldvt-export` does the same bulk exports without the window. This file describes version 0.11.0.
+Starfield Voice Tool is a desktop app (Windows and Linux, x64) that lists every voiced dialogue line in Starfield and in the player's installed mods, grouped by plugin and voice type. The user can search the dialogue text, play a line, and export it as a `.wav`. A second tab, **Sound Effects**, lists every Wwise sound (sound effects, ambience, music) from the game and from mods, by name, Wwise ID, folder and event; each can be played, exported as a `.wav`, or have its ID or event names copied. Since 0.10.0, both tabs export many lines or sounds at once (bulk export), and the command-line program `starfieldvt-export` does the same bulk exports without the window. This file describes version 0.11.2.
 
 Use it when someone wants to:
 - find or listen to a character's or voice type's lines;
@@ -75,7 +75,7 @@ To also check conversion on real files, set `STARFIELDVT_TEST_WEM_DIR` to a fold
 | Find the log, or details for a bug report | In the app: **Help** → **Open Log Folder**; **Help** → **About Starfield Voice Tool** → **Copy details** (version, OS, Data folder, log location) |
 | Report a problem | In the app: **Help** → **Report a Problem…** (opens https://github.com/taosecurity/StarfieldVoiceTool/issues) |
 | Resize the plugin list or fit a column | Drag the divider between the list and the table (the width is remembered in `settings.json`); double-click the right edge of a column header to fit it |
-| Find one line | Select a plugin or voice type on the left, then type in the filter box under the lines (Lucene syntax: `"exact phrase"`, `capt*`, `ship AND crew`) |
+| Find one line | Select a plugin or voice type on the left, then type in the filter box under the lines (Lucene syntax: `"exact phrase"`, `capt*`, `ship AND crew`). A `?` that ends a word is read as punctuation, and so is a colon, except after a field name such as `dialogue:`. In a search with a pattern (`*`, `sh?p`, `/regex/`), both are Lucene syntax. Common English words are left out unless the search has no others |
 | Export a line | Select it, press **Export**, choose where to save the `.wav` |
 | Export many lines or sounds in the window | Select several (Ctrl+click, Shift+click) and press **Export**, or press **Export All Shown (N)** for every row the table shows; choose a folder. **Keep game folders** and **Write list.csv** (both on by default, shared by both tabs) set the layout and the index. **Cancel** stops after the current file. Over 1,000 files, the tool writes 50, then asks with a size estimate |
 | List what a bulk export would write | `.\starfieldvt-export.exe sounds --list --group WPN` or `.\starfieldvt-export.exe voices --list --plugin Starfield.esm --voice-type NPCFSarahMorgan` |
@@ -94,7 +94,7 @@ Playing, single-file exports and choosing options are done in the window. Bulk e
 ## 6. Inputs, outputs, exit codes and logs
 
 Inputs (read only):
-- the game's `Data` folder: plugins (`.esm`, `.esp`, `.esl`), `.ba2` archives, and loose files under `Data\Sound\Voice`;
+- the game's `Data` folder: plugins (`.esm`, `.esp`, `.esl`), `.ba2` archives, loose string files in `Data\Strings`, and loose files under `Data\Sound\Voice`;
 - for the Sound Effects tab: the `.wem`, `.bnk` and bank `.json` files directly in `sound\soundbanks` of every archive (in load order) and of `Data\Sound\Soundbanks`; the later source wins for the same ID;
 - the load order in `%LOCALAPPDATA%\Starfield\Plugins.txt`. Without one, every plugin in `Data` is read, each after its masters. Plugins listed there but not in the chosen `Data` folder are skipped and listed in the log.
 
@@ -144,6 +144,7 @@ The converter's own step-by-step trace is below `--verbose` and isn't written.
 - It never changes game files, plugins, archives, `Plugins.txt` (on Windows) or saves.
 - It never uploads anything and needs no network connection.
 - English voice files only; archives localized to other languages are skipped.
+- Voiced lines without English text are skipped (the log says how many). On Linux, a loose string file is read only when its folder is named `Strings`, its name matches the plugin's capital letters and its extension is in capitals, as in `Data/Strings/MyMod_en.ILSTRINGS`.
 - Only enabled plugins in the load order (or, without `Plugins.txt`, every plugin in `Data`) are listed. Plugins whose masters are missing are skipped, and so are plugins with both the light and the medium flag in their header (the log names them; clearing one flag in xEdit or the Creation Kit fixes it).
 - Lines without a voice file (the player's lines, unvoiced text) are not listed.
 - Sound effects: streamed `.wem` files in `sound\soundbanks` are listed, and sounds stored inside the `.bnk` banks the game uses (the last copy of each bank wins). Inside banks, prefetch copies of streamed sounds and Wwise plugin data (reverb impulse responses, JSON `Path` starting `Plugins\`) are skipped. Wwise PCM and Wwise Vorbis are converted; any other codec is refused with a message naming it. The sound list is not cached: it is read again each time the tool starts and the tab is opened.

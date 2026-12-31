@@ -2,6 +2,45 @@
 
 All versions of Starfield Voice Tool, newest first. Each version's section is also its release notes on GitHub.
 
+## Unreleased
+
+### Changes
+
+- Searching the dialogue for a question such as `What?` now finds it. Before, the `?` stood for one more letter, so almost nothing was found.
+- Searching for only a common word, such as `No` or `the`, now finds the lines that have it. Before, it found nothing.
+- Searching for text with a colon, such as `Warning: combat`, now finds it. Before, it found nothing.
+- Searching within one voice type now finds the lines of every mod, also when a mod spells the voice type with different capital letters. This affects `starfieldvt-export voices --voice-type <id> --search <text>`.
+- Lucene.Net, the search library, is now 4.8.0-beta00018. The older version has a known security problem (GHSA-m739-f9cm-66x2) in a part that Voice Tool doesn't use.
+
+## 0.11.2 (2026-12-25)
+
+### What's new
+
+Dialogue text in translated mods now shows its accented letters correctly. Before, a German line could show `wÃ¼rde` instead of `würde`, both in the window and in `list.csv`. Thank you to Sonic1SVK for reporting this with clear examples.
+
+### Example
+
+```
+Before: Der PflanzenverkÃ¤ufer heiÃŸt
+After:  Der Pflanzenverkäufer heißt
+```
+
+### Changes
+
+- Mods can store their text in one of two formats, UTF-8 or Windows-1252, and nothing says which. Voice Tool always read English text as Windows-1252. It now reads text as UTF-8 when it is valid UTF-8, and as Windows-1252 otherwise. This covers text in the plugin itself and in its English string files.
+- Mods that store their text as Windows-1252 read the same as before.
+- Loose string files in `Data\Strings`, such as a translation, are now found when their names use different capital letters from the plugin's. The game's own string files do: `starfield_en.ilstrings` belongs to `Starfield.esm`.
+- On Linux, a plugin that `Plugins.txt` lists with different capital letters from its file name no longer stops every voice line from loading.
+- Mod names can appear with different capital letters than before. They now follow the mod's own files instead of `Plugins.txt`.
+- The log now says when voiced lines are skipped because they have no English text.
+- Adding or changing a loose string file in `Data\Strings`, such as a translation, now refreshes the voice lines at the next start.
+- Because the version changed, the voice line cache rebuilds once on first start.
+
+### Not yet
+
+- On Linux, a loose string file is read only when its folder is named `Strings`, its name matches the plugin's capital letters and its extension is in capitals, as in `Data/Strings/MyMod_en.ILSTRINGS`.
+- On Linux, a plugin whose file extension is in capital letters, such as `.ESM`, still stops the voice lines from loading.
+
 ## 0.11.1 (2026-12-17)
 
 ### What's new

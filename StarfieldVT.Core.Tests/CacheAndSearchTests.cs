@@ -39,6 +39,30 @@ public class GameFingerprintTests
         File.WriteAllText(pluginsTxt, "*Other.esp");
         Assert.NotEqual(withArchive, GameFingerprint.Compute(data, pluginsTxt));
     }
+
+    [Fact]
+    public void Fingerprint_TracksLooseStringFiles()
+    {
+        using var dir = new TempDir();
+        var pluginsTxt = Path.Combine(dir.Path, "Plugins.txt");
+        var strings = Directory.CreateDirectory(Path.Combine(dir.Path, "Strings")).FullName;
+        var original = GameFingerprint.Compute(dir.Path, pluginsTxt);
+
+        File.WriteAllText(Path.Combine(strings, "readme.txt"), "ignored");
+        Assert.Equal(original, GameFingerprint.Compute(dir.Path, pluginsTxt));
+
+        var translation = Path.Combine(strings, "Mod_en.ILSTRINGS");
+        File.WriteAllText(translation, "text");
+        var added = GameFingerprint.Compute(dir.Path, pluginsTxt);
+        Assert.NotEqual(original, added);
+
+        File.WriteAllText(translation, "other text");
+        var changed = GameFingerprint.Compute(dir.Path, pluginsTxt);
+        Assert.NotEqual(added, changed);
+
+        File.Move(translation, Path.Combine(strings, "mod_en.ILSTRINGS"));
+        Assert.NotEqual(changed, GameFingerprint.Compute(dir.Path, pluginsTxt));
+    }
 }
 
 public class CancelledRebuildTests
@@ -240,5 +264,63 @@ public class SearchQueryTests
 
         var wildcard = LuceneManager.ParseUserQuery(Parser(), "capt*");
         Assert.IsType<Lucene.Net.Search.PrefixQuery>(wildcard);
+    }
+
+    /// <summary>Adds lines to a real index and searches it. The lines are in the game's style.</summary>
+    [Theory]
+    [InlineData("What?", "What?|What are you doing?")]
+    [InlineData("What??", "What?|What are you doing?")]
+    [InlineData("doing? now", "What are you doing?")]
+    [InlineData("sh?p", "The ship is ready.")]
+    [InlineData("shi?s", "")]
+    [InlineData("No", "No.")]
+    [InlineData("the", "The ship is ready.")]
+    [InlineData("the ready", "The ship is ready.")]
+    [InlineData("Warning: combat", "Warning: Combat protocols active.")]
+    [InlineData("\"warning: combat\"", "Warning: Combat protocols active.")]
+    [InlineData("dialogue:ship", "The ship is ready.")]
+    [InlineData("ship AND ready", "The ship is ready.")]
+    [InlineData("?", "")]
+    // Lucene's own patterns are parsed as written
+    [InlineData("*:* NOT ship", "What?|What are you doing?|No.|Warning: Combat protocols active.")]
+    [InlineData("/ships?/", "The ship is ready.")]
+    [InlineData("comba*? OR sh?p", "The ship is ready.|Warning: Combat protocols active.")]
+    public void FreeTextSearch_FindsTheLinesThatWereTyped(string search, string expected)
+    {
+        using var dir = new TempDir();
+        using var index = Index(dir, "What?", "What are you doing?", "No.", "The ship is ready.", "Warning: Combat protocols active.");
+
+        var found = index.FreeTextSearch(search, null, null).Select(line => line.Dialogue).Order(StringComparer.Ordinal);
+
+        Assert.Equal(expected.Split('|', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal), found);
+    }
+
+    [Fact]
+    public void FreeTextSearch_FindsAVoiceTypeInAnyCapitalLetters()
+    {
+        using var dir = new TempDir();
+        using var index = new LuceneManager(Path.Combine(dir.Path, "index"));
+        index.AddDocumentWithoutCommitting(new VoiceLine("1.wem", "Combat one", "Starfield.esm", "robotmodelageneric"));
+        index.AddDocumentWithoutCommitting(new VoiceLine("2.wem", "Combat two", "Watchtower.esm", "RobotModelAGeneric"));
+        index.AddDocumentWithoutCommitting(new VoiceLine("3.wem", "Combat three", "Watchtower.esm", "RobotModelB"));
+        index.CommitWrites();
+
+        Assert.Equal(["1.wem", "2.wem"], Files(index.FreeTextSearch("combat", null, "ROBOTMODELAGENERIC")));
+        Assert.Equal(["2.wem"], Files(index.FreeTextSearch("combat", "Watchtower.esm", "robotmodelageneric")));
+        Assert.Empty(index.FreeTextSearch("combat", null, "RobotModel"));
+    }
+
+    private static IEnumerable<string> Files(IEnumerable<VoiceLine> lines) => lines.Select(line => line.Filename).Order(StringComparer.Ordinal);
+
+    private static LuceneManager Index(TempDir dir, params string[] dialogue)
+    {
+        var index = new LuceneManager(Path.Combine(dir.Path, "index"));
+        foreach (var text in dialogue)
+        {
+            index.AddDocumentWithoutCommitting(new VoiceLine("a.wem", text, "Starfield.esm", "npcfx"));
+        }
+
+        index.CommitWrites();
+        return index;
     }
 }

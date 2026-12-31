@@ -5,7 +5,7 @@ Browse every voiced line in Starfield and in your installed mods, by plugin and 
 
 **First try:** download the zip for your system from [Releases](https://github.com/taosecurity/StarfieldVoiceTool/releases), extract it, and run `StarfieldVT.exe`. Steam installs are found automatically; otherwise point it at your game's `Data` folder. Once loading finishes, pick **Starfield.esm** on the left, type `captain` in the filter box under the lines, and double-click a line to hear it.
 
-This is a fork of [yak3d/StarfieldVoiceTool](https://github.com/yak3d/StarfieldVoiceTool) with bug fixes, a sound effects browser and bulk export; see [Changes in 0.10.0](#changes-in-0100) and [CHANGELOG.md](CHANGELOG.md).
+This is a fork of [yak3d/StarfieldVoiceTool](https://github.com/yak3d/StarfieldVoiceTool) with bug fixes, a sound effects browser and bulk export; see [CHANGELOG.md](CHANGELOG.md).
 
 **For AI assistants:** see [AGENTS.md](AGENTS.md) for install steps, options, log locations and limits.
 
@@ -38,12 +38,16 @@ Leave out `--list` and add `--out <folder>` to write the `.wav` files; see [Bulk
 1. Ensure your load order in `plugins.txt` or your Mod Manager is set with the plugins you want the tool to scan. If there is no `%LOCALAPPDATA%\Starfield\Plugins.txt` (for example, mods copied into `Data` by hand), the tool reads every plugin in the `Data` folder.
 2. Run `StarfieldVT.exe` (`StarfieldVT` on Linux). The first start takes a while as it goes through your load order and finds the dialogue lines; progress is shown at the bottom of the window.
 3. The results are cached in `%LOCALAPPDATA%\StarfieldVT\` (`cache.json` plus a search index in `index\`).
-   * The cache is rebuilt automatically when the tool is updated, or when the game's plugins, archives, data folder or load order change (and loose voice files, with the mod voices option on).
+   * The cache is rebuilt automatically when the tool is updated, or when the game's plugins, archives, loose string files, data folder or load order change (and loose voice files, with the mod voices option on).
    * **File** → **Delete Cache** forces a rebuild.
+   * On Linux, a loose string file is read only when its folder is named `Strings`, its name matches the plugin's capital letters and its extension is in capitals, as in `Data/Strings/MyMod_en.ILSTRINGS`.
 4. Select a plugin or voice type on the left. Double-click a line to play it, or select it and press **Export** to save it as a `.wav` wherever you choose. Drag the divider between the list and the table to resize them; double-click the edge of a column header to fit that column.
 5. **Mod voices.** The tool reads voice files from every archive (archives localized to other languages are skipped) and from loose `.wem` files in `Data\Sound\Voice`. Many mods and Creations pack their voices in an archive such as `MyMod - Main.ba2` instead of `MyMod - Voices_en.ba2`; Kinggath's Watchtower (`kinggathcreations_spaceship.esm`) is one. Loose files take priority over archives, as in the game. On a PC with very many mods you can save a few seconds of loading by turning off **Options** → **Include voices from all mod archives and loose files**, which reads only `<Name> - Voices….ba2` archives.
 6. Plugins are listed by file name, so a Creation may appear under a name that differs from its store title (Watchtower is `kinggathcreations_spaceship.esm`). Only plugins with voiced lines are listed.
 7. The filter box under the lines searches the dialogue text. It supports [Lucene syntax](https://lucene.apache.org/core/4_8_0/queryparser/org/apache/lucene/queryparser/classic/package-summary.html#package_description) such as `"exact phrase"`, `capt*` and `ship AND crew`. With nothing selected, it searches every plugin.
+   * A search for several words finds lines with any of them. The closest matches come first.
+   * A `?` at the end of a word is a question mark, so `What?` finds the word "what". Inside a word it stands for any one letter, as in `sh?p`. A search that uses such a pattern, or a `*`, is read as Lucene syntax throughout.
+   * Common words such as `the` and `no` are left out of a search that has other words. On their own they are searched.
 
 ## Sound effects
 The **Sound Effects** tab lists every Wwise sound the game can load: the sound effects, ambience and music in `Starfield - WwiseSounds*.ba2`, and the sounds mods and Creations add in their own archives (Shattered Space, Watchtower and Trackers Alliance among them) or as loose files in `Data\Sound\Soundbanks`. The list is read the first time you open the tab, which takes a few seconds, and is kept until you close the tool.
@@ -118,7 +122,7 @@ The command (`sounds` or `voices`) comes first. The options:
 | `--game <folder>` | The game's `Data` folder. Without it, the tool uses the path the window saved, then looks for a Steam or Xbox install. |
 | `--verbose`, `-v` | Logs one line for every file. |
 | `--log <file>` | Writes the log to `<file>` instead of the daily file. |
-| `--version` | Prints the version, for example `starfieldvt-export 0.11.1`, and stops. Every run's log starts with a line that names the version too. |
+| `--version` | Prints the version, for example `starfieldvt-export 0.11.2`, and stops. Every run's log starts with a line that names the version too. |
 | `--help`, `-h` | Shows the help. |
 
 A value can also follow an `=`, as in `--group=WPN`. An unknown group, plugin or voice type stops the command with the names that do exist; for a voice type, it also names the plugins that have it.
@@ -199,10 +203,5 @@ The source code in this repository is licensed under the [MIT License](LICENSE).
 
 The release builds bundle third-party libraries, including [Mutagen](https://github.com/Mutagen-Modding/Mutagen), which is licensed under the GPL-3.0. The compiled program as a whole is therefore distributed under the GPL-3.0. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists every bundled component with its license and source, and the full license texts are in [licenses](licenses). Both are included in every release zip.
 
-## Changes in 0.10.0
-* **Bulk export** on both tabs: **Export All Shown (N)**, **Export** with several rows selected (Ctrl+click and Shift+click now work in Voice Lines), the **Keep game folders** and **Write list.csv** check boxes, a progress bar with **Cancel**, and a question with a size estimate before exports of more than 1,000 files. See [Bulk export](#bulk-export). Thanks to MikeyMondavi for the idea.
-* New command-line exporter `starfieldvt-export`, in the same folder as `StarfieldVT.exe`, with the `sounds` and `voices` commands and exit codes for scripts.
-* At `--verbose`, the log has one line per exported file; the converter's step-by-step trace is no longer written.
-* Because the version changed, the voice line cache rebuilds once on first start.
-
-Every earlier version is in [CHANGELOG.md](CHANGELOG.md).
+## Changes
+[CHANGELOG.md](CHANGELOG.md) lists what changed in every version, newest first.
