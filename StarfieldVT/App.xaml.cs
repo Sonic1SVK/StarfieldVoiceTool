@@ -35,6 +35,9 @@ namespace StarfieldVT
             var fluentTheme = app.Styles.OfType<FluentTheme>().FirstOrDefault();
             if (fluentTheme == null) return;
 
+            var index = app.Styles.IndexOf(fluentTheme);
+            fluentTheme = new FluentTheme();
+
             var isModern = theme is "ModernDark" or "ModernLight";
 
             fluentTheme.Palettes.Remove(ThemeVariant.Dark);
@@ -52,6 +55,8 @@ namespace StarfieldVT
                 RemoveModernStyles(app);
                 app.RequestedThemeVariant = ThemeVariant.Default;
             }
+
+            app.Styles[index] = fluentTheme;
         }
 
         private static ColorPaletteResources BuildDarkPalette() => new()
@@ -107,7 +112,6 @@ namespace StarfieldVT
         {
             var button = new Style(x => x.OfType<Button>());
             button.Setters.Add(new Setter(Button.CornerRadiusProperty, new CornerRadius(6)));
-            button.Setters.Add(new Setter(Button.PaddingProperty, new Thickness(12, 6)));
 
             var textBox = new Style(x => x.OfType<TextBox>());
             textBox.Setters.Add(new Setter(TextBox.CornerRadiusProperty, new CornerRadius(6)));
