@@ -2,7 +2,7 @@
 
 All versions of Starfield Voice Tool, newest first. Each version's section is also its release notes on GitHub.
 
-## 0.12.0-beta.1
+## 0.12.0-beta.1 (2026-12-30)
 
 ### What's new
 
@@ -32,7 +32,7 @@ Found 303496 lines in 10.6104269 seconds
 
 ### Fixes
 
-- On Linux, the windows for choosing a folder or a file to save can open again. They needed a part of a library that our releases since 0.6.0 didn't have. Thank you to Sonic1SVK for finding this.
+- On Linux, the windows for choosing a folder or a file to save should now open. They needed a part of a library that our releases since 0.6.0 didn't have. Thank you to Sonic1SVK for finding this.
 - A damaged voice archive no longer stops every voice line from loading. The tool skips it and names it in the log.
 - Searching the dialogue for a question such as `What?` now finds it. Before, the `?` stood for one more letter, so almost nothing was found.
 - Searching for only a common word, such as `No` or `the`, now finds the lines that have it. Before, it found nothing.
