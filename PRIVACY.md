@@ -21,6 +21,8 @@ Starfield Voice Tool runs on your own computer. It collects no data and sends no
   files in `Data\Strings`, and loose files under `Data\Sound\Voice` and `Data\Sound\Soundbanks`.
 - It reads the load order in `%LOCALAPPDATA%\Starfield\Plugins.txt` (on Linux `~/.local/share/Starfield/Plugins.txt`).
   Without it, every plugin in `Data` is read.
+- When you choose a Mod Organizer 2 folder, it also reads `ModOrganizer.ini`, the profile's `modlist.txt` and
+  `plugins.txt`, and the same kinds of files as above from the folders of the mods you have enabled.
 - It reads its own settings, cache and search index (below).
 
 ## What it writes
@@ -30,6 +32,9 @@ Starfield Voice Tool runs on your own computer. It collects no data and sends no
   their dialogue text and plugin names, read from your own game files so the next start is fast), and `logs\`. They
   hold data from your own game files and your choices only, and stay on your computer. Use **File** > **Delete
   Cache** or delete the folder at any time; the tool rebuilds what it needs.
+- When you choose a Mod Organizer 2 folder, it makes a folder named `mo2_merged_data_<code>` in
+  `%LOCALAPPDATA%\StarfieldVT\`. The folder holds links to the files of your game and your mods, not copies. The tool
+  deletes these folders when you choose a normal `Data` folder in the window. You can also delete them yourself.
 - The log is one file per day (`starfieldvt<date>.log` and, for the export command, `starfieldvt-export<date>.log`),
   with the last 5 kept, or the file you name with `--log`. It lists the version, the Data folder, the load order, the
   archives it read, and every playback or export error. It contains folder paths, so it can include your Windows user

@@ -6,7 +6,7 @@
         WindowStartupLocation="CenterOwner">
     <StackPanel Margin="16" Spacing="12">
         <TextBlock TextWrapping="Wrap"
-                   Text="Choose Starfield's Data folder, the one containing Starfield.esm. The game's install folder works too. Type or paste the path, or use Browse." />
+                   Text="Choose Starfield's Data folder, the one containing Starfield.esm. The game's install folder works too. On Windows, so does a Mod Organizer 2 instance or profile folder. Type or paste the path, or use Browse." />
         <Grid ColumnDefinitions="*,Auto">
             <TextBox Name="PathBox" Grid.Column="0" VerticalContentAlignment="Center"
                      Watermark="e.g. C:\Program Files (x86)\Steam\steamapps\common\Starfield\Data" />

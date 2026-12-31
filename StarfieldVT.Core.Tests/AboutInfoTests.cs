@@ -1,3 +1,5 @@
+using System.Reflection;
+
 using StarfieldVT.Core.Filesystem;
 
 namespace StarfieldVT.Core.Tests;
@@ -5,10 +7,14 @@ namespace StarfieldVT.Core.Tests;
 public class AboutInfoTests
 {
     [Fact]
-    public void VersionHasThreeParts()
+    public void VersionIsTheWholeVersionOfTheBuild()
     {
-        var version = AboutInfo.Version(typeof(AboutInfo).Assembly);
-        Assert.Matches(@"^\d+\.\d+\.\d+$", version);
+        var assembly = typeof(AboutInfo).Assembly;
+        var version = AboutInfo.Version(assembly);
+        // a beta must show its "-beta.N"; the build's "+<commit>" stays out
+        var built = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
+        Assert.Equal(built.Split('+')[0], version);
+        Assert.Matches(@"^\d+\.\d+\.\d+(-beta\.\d+)?$", version);
     }
 
     [Fact]

@@ -27,8 +27,9 @@
     <PackageReference Include="Avalonia" Version="11.2.7" />
     <PackageReference Include="Avalonia.Desktop" Version="11.2.7" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.7" />
-    <!-- keep above 0.20.0 (security advisory) but below 0.22+ API break with Avalonia 11.2.7 FreeDesktop dialog -->
-    <PackageReference Include="Tmds.DBus.Protocol" Version="0.21.2" />
+    <!-- 0.21.3 has the fix for GHSA-xrw6-gwf8-vvr9. Stay below 0.22 while Avalonia is 11.2.7: its Linux file dialogs need
+         the type Tmds.DBus.Protocol.Variant, which 0.92.0 no longer has -->
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.21.3" />
   </ItemGroup>
 
   <!-- The window icon (title bar and taskbar on Linux); Windows also takes it from ApplicationIcon.

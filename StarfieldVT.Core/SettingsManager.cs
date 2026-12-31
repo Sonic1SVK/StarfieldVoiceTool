@@ -158,7 +158,7 @@ public class SettingsManager
     }
 
     /// <summary>A Starfield Data folder is recognised by the Starfield.esm inside it.</summary>
-    public static bool IsDataFolder(string path) => File.Exists(Path.Combine(path, "Starfield.esm"));
+    public static bool IsDataFolder(string path) => File.Exists(Path.Combine(path, "Starfield.esm")) || ModOrganizerProfile.IsModOrganizerPath(path);
 
     /// <summary>
     /// Accept either the Data folder or the game's install folder, and return the Data folder,
@@ -168,10 +168,20 @@ public class SettingsManager
     {
         path = CleanUpTypedPath(path);
         if (path.Length == 0) return null;
-        if (IsDataFolder(path)) return path;
 
         var dataSubfolder = Path.Combine(path, "Data");
-        return IsDataFolder(dataSubfolder) ? dataSubfolder : null;
+        try
+        {
+            if (IsDataFolder(path)) return path;
+        }
+        catch (InvalidOperationException) when (File.Exists(Path.Combine(dataSubfolder, "Starfield.esm")))
+        {
+            return dataSubfolder;
+        }
+
+        if (IsDataFolder(dataSubfolder)) return dataSubfolder;
+        var mo2 = ModOrganizerProfile.TryResolve(path);
+        return mo2 != null ? path : null;
     }
 
     /// <summary>

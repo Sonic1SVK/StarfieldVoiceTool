@@ -159,6 +159,31 @@ public class LooseVoiceFileTests
     }
 
     [Fact]
+    public void BuildWemMap_StopsWhenAnotherProgramHoldsAnArchive()
+    {
+        // skipping it would save a cache without its lines
+        using var dir = new TempDir();
+        var archive = Path.Combine(dir.Path, "Mod - Voices_en.ba2");
+        File.WriteAllText(archive, "not an archive");
+
+        using var held = new FileStream(archive, FileMode.Open, FileAccess.Read, FileShare.None);
+
+        Assert.Throws<IOException>(() => new VoiceArchiveManager(dir.Path).BuildWemMap());
+    }
+
+    [Fact]
+    public void BuildWemMap_SkipsDamagedVoiceArchive()
+    {
+        using var dir = new TempDir();
+        File.WriteAllText(Path.Combine(dir.Path, "Mod - Voices_en.ba2"), "not an archive");
+
+        var manager = new VoiceArchiveManager(dir.Path);
+        var map = manager.BuildWemMap();
+
+        Assert.Empty(map);
+    }
+
+    [Fact]
     public void Fingerprint_TracksOptionAndLooseVoiceFilesOnlyWhenEnabled()
     {
         using var dir = new TempDir();

@@ -96,7 +96,8 @@ public sealed class ExportOptions
           --flat                One folder for everything instead of the game's folders.
           --no-csv              Don't write list.csv.
           --list                Dry run: print the count and the first files, write nothing.
-          --game <folder>       The Starfield Data folder (default: the path the window saved, then the Steam lookup).
+          --game <folder>       The Starfield Data folder, or a Mod Organizer 2 instance or profile folder
+                                (Windows only). Default: the path the window saved, then the Steam lookup.
           --verbose, -v         Log every file (Debug level).
           --log <file>          Write the log to this file instead of the logs folder.
           --version             Print the version and stop.

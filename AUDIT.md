@@ -1,5 +1,14 @@
 # StarfieldVoiceTool: audits
 
+## Review of 0.12.0-beta.1 (2026-12-30)
+
+- The Mod Organizer 2 support is Sonic1SVK's pull request #1. Its code review (`/code-review high`) and security review (`/security-review`) took five rounds on 2026-12-30, after a first full review of its first eleven commits on 2026-12-26. The search fixes and the Lucene update had their own reviews before they went to `main`.
+- Rounds 1 to 3 led to fixes in the pull request. An unusable `ModOrganizer.ini` no longer blocks the install folder, the NuGet audit is on again, and an archive that another program holds is no longer skipped.
+- Round 4 covered the merge and our own commits for the beta. It found a test that couldn't catch a lost "beta" in the version, and documents that weren't written yet. Both are fixed. Round 5 checked the fix of the test and was clean.
+- Security review: no vulnerabilities in the five rounds.
+- Kept as leftovers: the exporter's exit code for failed links has no automatic test and was checked by hand. The window and `starfieldvt-export` can relink each other's loose files when both read the same Mod Organizer 2 profile at once.
+- Not tested: the Linux window and its file windows on a real desktop, and a real player's Mod Organizer 2 profile with this build.
+
 ## Release review of 0.11.2 (2026-12-25)
 
 - Code review (`/code-review high`) and security review (`/security-review`) of 73b18d7..36f6c66, six rounds. The last round was clean for blocking problems on the exact code that ships. Only documents changed after it.
