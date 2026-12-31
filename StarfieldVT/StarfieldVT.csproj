@@ -27,8 +27,8 @@
     <PackageReference Include="Avalonia" Version="11.2.7" />
     <PackageReference Include="Avalonia.Desktop" Version="11.2.7" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.7" />
-    <!-- pinned above Avalonia's transitive 0.20.0, which has a published security advisory -->
-    <PackageReference Include="Tmds.DBus.Protocol" Version="0.92.0" />
+    <!-- keep above 0.20.0 (security advisory) but below 0.22+ API break with Avalonia 11.2.7 FreeDesktop dialog -->
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.21.2" />
   </ItemGroup>
 
   <!-- The window icon (title bar and taskbar on Linux); Windows also takes it from ApplicationIcon.

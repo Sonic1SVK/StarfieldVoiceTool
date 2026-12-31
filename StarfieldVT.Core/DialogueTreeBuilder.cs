@@ -1,11 +1,16 @@
 ﻿using System.Diagnostics;
+using System.IO.Abstractions;
 using System.Runtime.InteropServices;
 using Mutagen.Bethesda;
-using Mutagen.Bethesda.Environments;
+using Mutagen.Bethesda.Environments.DI;
 using Mutagen.Bethesda.Plugins;
+using Mutagen.Bethesda.Plugins.Binary.Parameters;
+using Mutagen.Bethesda.Plugins.Masters.DI;
 using Mutagen.Bethesda.Plugins.Order;
+using Mutagen.Bethesda.Plugins.Records;
 using Mutagen.Bethesda.Starfield;
 using Mutagen.Bethesda.Strings;
+using Noggog;
 
 using Serilog;
 
@@ -33,17 +38,17 @@ namespace StarfieldVT.Core
             if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
                 EnsureLinuxPluginsFile(dataFolderPath);
 
-            using var env = BuildEnvironment(dataFolderPath);
+            var plugins = BuildLoadOrder(dataFolderPath);
 
             progress.Report(new EsmLoadingProgress { Message = "Reading voice archives..." });
             var wemMap = new VoiceArchiveManager(dataFolderPath, includeAllModVoices).BuildWemMap();
 
-            var plugins = env.LoadOrder.ListedOrder.Where(esm => esm is { Enabled: true, ExistsOnDisk: true }).ToList();
             var tree = new List<Master>();
             for (var i = 0; i < plugins.Count; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var master = BuildMaster(plugins[i], i + 1, plugins.Count, wemMap, progress, cancellationToken);
+                using var esm = plugins[i];
+                var master = BuildMaster(esm.FileName, esm.Mod, i + 1, plugins.Count, wemMap, progress, cancellationToken);
                 if (master != null)
                 {
                     tree.Add(master);
@@ -60,26 +65,26 @@ namespace StarfieldVT.Core
             return tree;
         }
 
-        private Master? BuildMaster(IModListingGetter<IStarfieldModGetter> esm, int pluginNumber, int pluginCount,
+        private Master? BuildMaster(string fileName, IStarfieldModGetter mod, int pluginNumber, int pluginCount,
             Dictionary<WemKey, List<WemFileReference>> wemMap, IProgress<EsmLoadingProgress> progress,
             CancellationToken cancellationToken)
         {
-            Log.Information("Loading plugin {FileName}", esm.FileName);
+            Log.Information("Loading plugin {FileName}", fileName);
             _unvoicedCount = 0;
             var linesByVoiceType = new Dictionary<string, List<VoiceLine>>();
-            var quests = esm.Mod?.Quests.ToList() ?? [];
+            var quests = mod.Quests.ToList();
 
             for (var questNumber = 1; questNumber <= quests.Count; questNumber++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var quest = quests[questNumber - 1];
-                Log.Debug("Parsing quest {EditorId} in {FileName}", quest.EditorID, esm.FileName);
+                Log.Debug("Parsing quest {EditorId} in {FileName}", quest.EditorID, fileName);
 
                 if (questNumber == 1 || questNumber % ProgressInterval == 0 || questNumber == quests.Count)
                 {
                     progress.Report(new EsmLoadingProgress
                     {
-                        EsmName = esm.FileName,
+                        EsmName = fileName,
                         PluginNumber = pluginNumber,
                         PluginCount = pluginCount,
                         Num = questNumber,
@@ -89,13 +94,13 @@ namespace StarfieldVT.Core
 
                 foreach (var dt in quest.DialogTopics)
                 {
-                    Log.Debug("Parsing dialogue {Name} in {FileName}", dt.Name, esm.FileName);
+                    Log.Debug("Parsing dialogue {Name} in {FileName}", dt.Name, fileName);
                     foreach (var resp in dt.Responses)
                     {
                         // responses without TROTs first, as before
                         foreach (var innerResp in resp.Responses.OrderBy(innerResp => innerResp.TROTs.Count > 0))
                         {
-                            ProcessResponse(innerResp, esm, linesByVoiceType, wemMap);
+                            ProcessResponse(innerResp, fileName, linesByVoiceType, wemMap);
                         }
                     }
                 }
@@ -105,29 +110,30 @@ namespace StarfieldVT.Core
             {
                 Log.Information(
                     "{Count} dialogue responses in {FileName} have no voice file (normal for player lines and unvoiced text)",
-                    _unvoicedCount, esm.FileName);
+                    _unvoicedCount, fileName);
             }
 
             var voiceTypes = linesByVoiceType.Select(voiceType => new VoiceType
             {
-                FromMaster = esm.FileName,
+                FromMaster = fileName,
                 EditorId = voiceType.Key,
                 VoiceLines = voiceType.Value
             }).OrderBy(voiceType => voiceType.EditorId).ToList();
 
-            return voiceTypes.Count > 0 ? new Master(esm.FileName, voiceTypes) : null;
+            return voiceTypes.Count > 0 ? new Master(fileName, voiceTypes) : null;
+        }
+
+        private sealed record ModEntry(string FileName, IStarfieldModGetter Mod) : IDisposable
+        {
+            public void Dispose() => (Mod as IDisposable)?.Dispose();
         }
 
         /// <summary>
-        /// The game environment for the data folder. The load order is read first, without loading any
-        /// plugin, and repaired, because Mutagen's Build() fails if any plugin's master isn't loaded before
-        /// it. Plugins that aren't in this Data folder (or whose masters aren't) are dropped. Masters that
-        /// are on disk but not in the order, such as Creations the game loads from its content catalog
-        /// (SFBGS050.esm and others), are added before the first plugin that needs them. On Windows without
-        /// a Plugins.txt, the other plugins in the Data folder are added after the game's built-in ones, as
-        /// the Linux Plugins.txt fallback does.
+        /// Build load order and import mod overlays manually. We avoid GameEnvironmentBuilder because
+        /// Mutagen 0.49 alpha needs a master-flags lookup for Starfield (full/medium/light masters);
+        /// without it overlay creation fails with "Master flag lookup was not provided".
         /// </summary>
-        private static IGameEnvironment<IStarfieldMod, IStarfieldModGetter> BuildEnvironment(string dataFolderPath)
+        private static List<ModEntry> BuildLoadOrder(string dataFolderPath)
         {
             var noPluginsTxt = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) && !File.Exists(GameFingerprint.PluginsTxtPath);
             var enabled = LoadOrder.GetLoadOrderListings(GameRelease.Starfield, dataFolderPath, throwOnMissingMods: false)
@@ -168,10 +174,40 @@ namespace StarfieldVT.Core
                 Log.Information("No Plugins.txt at {Path}; also reading {Plugins} from the Data folder",
                     GameFingerprint.PluginsTxtPath, unlisted);
             }
-            return GameEnvironment.Typical.Builder<IStarfieldMod, IStarfieldModGetter>(GameRelease.Starfield)
-                .WithTargetDataFolder(dataFolderPath)
-                .WithLoadOrder(kept.Concat(unlisted).Select(name => ModKey.FromFileName(name)).ToArray())
-                .Build();
+
+            var order = kept.Concat(unlisted).ToList();
+
+            // Master-flags lookup is required for Starfield separated-master handling.
+            var fs = new FileSystem();
+            var styleReader = new KeyedMasterStyleReader(new GameReleaseInjection(GameRelease.Starfield), fs);
+            var masterFlags = new Cache<IModMasterStyledGetter, ModKey>(x => x.ModKey);
+            foreach (var name in onDisk.Keys)
+            {
+                var key = ModKey.FromFileName(name);
+                var modPath = new ModPath(key, Path.Combine(dataFolderPath, name));
+                if (!fs.File.Exists(modPath.Path)) continue;
+                try { masterFlags.Add(((IKeyedMasterStyleReader)styleReader).ReadFrom(modPath)); }
+                catch { /* unreadable masters are skipped; plugins depending on them were filtered above */ }
+            }
+
+            var param = new BinaryReadParameters() { MasterFlagsLookup = masterFlags, FileSystem = fs };
+            var result = new List<ModEntry>();
+            foreach (var name in order)
+            {
+                var key = ModKey.FromFileName(name);
+                var modPath = new ModPath(key, Path.Combine(dataFolderPath, name));
+                if (!fs.File.Exists(modPath.Path)) continue;
+                try
+                {
+                    var mod = StarfieldMod.CreateFromBinaryOverlay(modPath, StarfieldRelease.Starfield, param);
+                    result.Add(new ModEntry(name, mod));
+                }
+                catch (Exception ex)
+                {
+                    Log.Warning(ex, "Skipping {Plugin}: failed to read mod overlay", name);
+                }
+            }
+            return result;
         }
 
         private static void EnsureLinuxPluginsFile(string dataFolderPath)
@@ -193,14 +229,14 @@ namespace StarfieldVT.Core
             }
         }
 
-        private void ProcessResponse(IDialogResponseGetter innerResp, IModListingGetter<IStarfieldModGetter> esm,
+        private void ProcessResponse(IDialogResponseGetter innerResp, string fileName,
             Dictionary<string, List<VoiceLine>> linesByVoiceType, Dictionary<WemKey, List<WemFileReference>> wemMap)
         {
             var wemFileName = VoicePaths.GetArchiveWemFileName(innerResp.WEMFile);
-            if (!wemMap.TryGetValue(new WemKey(esm.FileName, wemFileName), out var wemFileRefs))
+            if (!wemMap.TryGetValue(new WemKey(fileName, wemFileName), out var wemFileRefs))
             {
                 // most responses without audio are player lines (the player is unvoiced), so this is expected
-                Log.Debug("No voice file {WemFile} for {FileName}, continuing on.", wemFileName, esm.FileName);
+                Log.Debug("No voice file {WemFile} for {FileName}, continuing on.", wemFileName, fileName);
                 _unvoicedCount++;
                 return;
             }
@@ -212,7 +248,7 @@ namespace StarfieldVT.Core
 
             foreach (var wemFile in wemFileRefs)
             {
-                var voiceLine = new VoiceLine(wemFile.WemPath, innerRespText, esm.FileName, wemFile.VoiceType);
+                var voiceLine = new VoiceLine(wemFile.WemPath, innerRespText, fileName, wemFile.VoiceType);
                 if (!linesByVoiceType.TryGetValue(wemFile.VoiceType, out var lines))
                 {
                     lines = [];
