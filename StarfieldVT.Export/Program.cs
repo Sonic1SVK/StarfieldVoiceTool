@@ -141,7 +141,7 @@ public static class Program
         catch (InvalidOperationException ex)
         {
             Log.Error("{Message}", ex.Message);
-            return ExportOptions.ExitNoGame;
+            return ExportOptions.ExitFailed;
         }
         var dataPath = resolved.DataPath;
         Log.Debug("Starfield Data folder {DataPath} (source {SourcePath})", dataPath, sourcePath);

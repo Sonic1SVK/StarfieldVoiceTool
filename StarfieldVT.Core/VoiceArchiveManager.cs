@@ -120,7 +120,7 @@ public class VoiceArchiveManager
                         : file.Path.EndsWith(".wem", StringComparison.OrdinalIgnoreCase))
                     .ToList();
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is EndOfStreamException or InvalidDataException)
             {
                 Log.Warning(ex, "Could not read archive {Archive}; its voice files are skipped", archive.Name);
                 continue;
