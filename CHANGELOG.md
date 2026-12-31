@@ -2,15 +2,49 @@
 
 All versions of Starfield Voice Tool, newest first. Each version's section is also its release notes on GitHub.
 
-## Unreleased
+## 0.12.0-beta.1
 
-### Changes
+### What's new
 
+This is a beta. Voice Tool can now read a Mod Organizer 2 profile on Windows. Sonic1SVK wrote this feature.
+
+Choose **File** → **Set Game Path** and enter your Mod Organizer 2 instance folder or one of its profile folders. If you don't use Mod Organizer 2, you can stay on 0.11.2 until the final version.
+
+Please report what works and what doesn't at https://github.com/taosecurity/StarfieldVoiceTool/issues.
+
+### Example
+
+```
+> starfieldvt-export voices --list --game "D:\MO2\Starfield"
+...
+Load order has 174 enabled plugins
+...
+Found 303496 lines in 10.6104269 seconds
+303,496 voice lines would be exported (game folders, list.csv on):
+...
+```
+
+### Mod Organizer 2
+
+- The tool reads the selected profile's enabled mods, its load order, and the `overwrite` folder. You don't have to start it from Mod Organizer 2.
+- It makes links to the files and never copies archives. The links are in `%LOCALAPPDATA%\StarfieldVT\`.
+- When your mods or your game are on another drive than that folder, Windows needs Developer Mode or an administrator to make the links. The tool says so when it can't make them.
+
+### Fixes
+
+- On Linux, the windows for choosing a folder or a file to save can open again. They needed a part of a library that our releases since 0.6.0 didn't have. Thank you to Sonic1SVK for finding this.
+- A damaged voice archive no longer stops every voice line from loading. The tool skips it and names it in the log.
 - Searching the dialogue for a question such as `What?` now finds it. Before, the `?` stood for one more letter, so almost nothing was found.
 - Searching for only a common word, such as `No` or `the`, now finds the lines that have it. Before, it found nothing.
 - Searching for text with a colon, such as `Warning: combat`, now finds it. Before, it found nothing.
 - Searching within one voice type now finds the lines of every mod, also when a mod spells the voice type with different capital letters. This affects `starfieldvt-export voices --voice-type <id> --search <text>`.
 - Lucene.Net, the search library, is now 4.8.0-beta00018. The older version has a known security problem (GHSA-m739-f9cm-66x2) in a part that Voice Tool doesn't use.
+- Because the version changed, the voice line cache rebuilds once on first start.
+
+### Not yet
+
+- Mod Organizer 2 profiles work on Windows only.
+- We haven't tested this version in the Linux folder window itself, only that the library now has every part the window needs.
 
 ## 0.11.2 (2026-12-25)
 

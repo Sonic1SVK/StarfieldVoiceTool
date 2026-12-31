@@ -27,6 +27,7 @@ Leave out `--list` and add `--out <folder>` to write the `.wav` files; see [Bulk
 
 ## Requirements
 * Starfield must be installed. Steam installs are detected automatically; otherwise you'll be asked for the game's `Data` folder (the one containing `Starfield.esm`).
+* If you use Mod Organizer 2, see [Mod Organizer 2](#mod-organizer-2).
 * Nothing else on Windows: playback and export work out of the box, with no extra downloads.
 * On Linux, see [Linux](#linux).
 
@@ -48,6 +49,31 @@ Leave out `--list` and add `--out <folder>` to write the `.wav` files; see [Bulk
    * A search for several words finds lines with any of them. The closest matches come first.
    * A `?` at the end of a word is a question mark, so `What?` finds the word "what". Inside a word it stands for any one letter, as in `sh?p`. A search that uses such a pattern, or a `*`, is read as Lucene syntax throughout.
    * Common words such as `the` and `no` are left out of a search that has other words. On their own they are searched.
+
+## Mod Organizer 2
+On Windows, the tool can read a Mod Organizer 2 profile directly. You don't have to start it from Mod Organizer 2. This is new in 0.12.0 and still a beta, so please [report](https://github.com/taosecurity/StarfieldVoiceTool/issues) what doesn't work. If you don't use Mod Organizer 2, nothing changes for you.
+
+1. Choose **File** → **Set Game Path**.
+2. Enter your Mod Organizer 2 instance folder, the one with `ModOrganizer.ini`. The tool then uses the profile that is selected in Mod Organizer 2. To read another profile, enter its own folder instead, the one with `modlist.txt`.
+3. Press **OK**. The first load takes longer than later ones, as always.
+
+With the command line, give the same folder to `--game`:
+
+```
+> starfieldvt-export voices --list --game "D:\MO2\Starfield"
+...
+Load order has 174 enabled plugins
+...
+Found 303496 lines in 10.6104269 seconds
+303,496 voice lines would be exported (game folders, list.csv on):
+...
+```
+
+**How it works.** The tool makes a folder named `mo2_merged_data_<code>` in `%LOCALAPPDATA%\StarfieldVT\`. It fills the folder with links to the plugins, archives, loose voice files, loose sound files, and string files of the game and of the profile's enabled mods. Mods higher in priority win, and the `overwrite` folder wins over all of them. A link takes almost no space, even though Windows may show the full size. The tool never copies the archives, and it never changes your mods or your profile.
+
+**If it says "Could not link".** Windows lets every account make one kind of link, but only between folders on the same drive. If your mods or your game are on another drive than `%LOCALAPPDATA%`, which is usually on `C:`, turn on Developer Mode in the Windows settings or run the tool as administrator.
+
+**To remove the links,** choose a normal `Data` folder with **File** → **Set Game Path**, or close the tool and delete the `mo2_merged_data_<code>` folders. Your mods and your game stay as they are.
 
 ## Sound effects
 The **Sound Effects** tab lists every Wwise sound the game can load: the sound effects, ambience and music in `Starfield - WwiseSounds*.ba2`, and the sounds mods and Creations add in their own archives (Shattered Space, Watchtower and Trackers Alliance among them) or as loose files in `Data\Sound\Soundbanks`. The list is read the first time you open the tab, which takes a few seconds, and is kept until you close the tool.
@@ -119,10 +145,10 @@ The command (`sounds` or `voices`) comes first. The options:
 | `--flat` | Puts every file in one folder, like turning off **Keep game folders**. |
 | `--no-csv` | Doesn't write `list.csv`. |
 | `--list` | A dry run: prints how many files would be exported and the first 20, and writes nothing. |
-| `--game <folder>` | The game's `Data` folder. Without it, the tool uses the path the window saved, then looks for a Steam or Xbox install. |
+| `--game <folder>` | The game's `Data` folder or, on Windows, a [Mod Organizer 2](#mod-organizer-2) instance or profile folder. Without it, the tool uses the path the window saved, then looks for a Steam or Xbox install. |
 | `--verbose`, `-v` | Logs one line for every file. |
 | `--log <file>` | Writes the log to `<file>` instead of the daily file. |
-| `--version` | Prints the version, for example `starfieldvt-export 0.11.2`, and stops. Every run's log starts with a line that names the version too. |
+| `--version` | Prints the version, for example `starfieldvt-export 0.12.0-beta.1`, and stops. Every run's log starts with a line that names the version too. |
 | `--help`, `-h` | Shows the help. |
 
 A value can also follow an `=`, as in `--group=WPN`. An unknown group, plugin or voice type stops the command with the names that do exist; for a voice type, it also names the plugins that have it.
@@ -152,8 +178,8 @@ The exit codes, for scripts:
 | 0 | Every file was written or kept, or `--list`, `--help` or `--version` finished. |
 | 1 | Some files failed; the rest were written. The log names each failure. |
 | 2 | The command line was wrong, or a group, plugin or voice type doesn't exist. |
-| 3 | The game's `Data` folder wasn't found. Use `--game`. |
-| 4 | The export couldn't run at all, for example because the export folder can't be made or the window is open when the search index is needed. The message says why. |
+| 3 | The game's `Data` folder wasn't found, or the Mod Organizer 2 profile can't be used. Use `--game`. |
+| 4 | The export couldn't run at all, for example because the export folder can't be made, another program holds an archive, the links for a Mod Organizer 2 profile can't be made, or the window is open when the search index is needed. The message says why. |
 | 130 | Stopped with Ctrl+C. |
 
 ## Linux
@@ -185,6 +211,8 @@ For example, in a command prompt or PowerShell window opened in the tool's folde
 If a plugin's lines are missing, search the log for `skipped` or `Skipping`. `Plugins.txt` is shared by every Starfield install on the PC, so with more than one install (or a mod manager pointed at another folder) it can list plugins that aren't in the `Data` folder you chose. The tool skips those, and the log lists them.
 
 If the Sound Effects tab shows fewer sounds than expected, search the log for `Found` (the line `Found N sounds (M from mods ...)`) and, with `--verbose`, for each archive's count; an archive or bank that can't be read is logged with `Could not read archive` or `Could not read bank`.
+
+A damaged voice archive is skipped, and the log says `Could not read archive ...; its voice files are skipped`. When another program holds a voice archive open, the voice lines don't load at all, so that no incomplete list is saved. Close the other program and load again.
 
 **Bulk exports need disk space and time.** All 35,491 sounds of a Steam install with Shattered Space and a few Creations take about 42 GB and about 10 minutes; one voice type with 5,000 lines takes about 2 GB and 2 minutes. Use `starfieldvt-export ... --list` first to see the count, and export to a drive with room to spare. If an export fails partway because the drive is full, free some space and run it again: the files already written are kept.
 
