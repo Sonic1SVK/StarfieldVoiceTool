@@ -80,7 +80,7 @@ License text: `licenses/MIT.txt`, applied with each copyright notice below.
 | Avalonia (+ Controls.DataGrid, Desktop, FreeDesktop, Native, Remote.Protocol, Skia, Themes.Fluent, Win32, X11) | 11.2.7 | Copyright (c) AvaloniaUI OÜ |
 | SkiaSharp, HarfBuzzSharp (managed bindings) | 2.88.9, 7.3.0.3 | Copyright (c) 2015-2016 Xamarin, Inc.; Copyright (c) 2017-2018 Microsoft Corporation |
 | MicroCom.Runtime | 0.11.0 | Copyright (c) 2021 Nikita Tsukanov |
-| Tmds.DBus.Protocol | 0.92.0 | Copyright 2016 Tom Deseyn; Copyright 2010 Other Contributors |
+| Tmds.DBus.Protocol | 0.21.3 | Copyright 2016 Tom Deseyn; Copyright 2010 Other Contributors |
 | DynamicData | 9.0.4 | Copyright (c) Roland Pheasant 2011-2022 |
 | NVorbis | 1.0.0-rc.2 | Copyright (c) 2020 Andrew Ward |
 | FluentResults | 3.15.2 | Copyright (c) 2021 Michael Altmann |
