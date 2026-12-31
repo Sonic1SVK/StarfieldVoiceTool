@@ -53,7 +53,7 @@ License text: `licenses/Apache-2.0.txt`
 
 | Component | Version | Copyright / notice |
 |---|---|---|
-| Lucene.Net (+ Analysis.Common, Queries, QueryParser, Sandbox) | 4.8.0-beta00017 | The Apache Software Foundation; see `licenses/Lucene.Net-NOTICE.txt` and `licenses/Lucene.Net-LICENSE.txt` (includes licenses of code Lucene.Net incorporates) |
+| Lucene.Net (+ Analysis.Common, Queries, QueryParser, Sandbox) | 4.8.0-beta00018 | The Apache Software Foundation; see `licenses/Lucene.Net-NOTICE.txt` and `licenses/Lucene.Net-LICENSE.txt` (includes licenses of code Lucene.Net incorporates) |
 | J2N | 2.1.0 | Copyright 2019 J2N |
 | Serilog, Serilog.Sinks.Console, Serilog.Sinks.File | 4.0.1, 6.0.0, 6.0.0 | Copyright © 2013-24 Serilog Contributors |
 

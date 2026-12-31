@@ -8,6 +8,7 @@ using Lucene.Net.QueryParsers.Classic;
 using Lucene.Net.Search;
 using Lucene.Net.Store;
 using Lucene.Net.Util;
+using System.Text.RegularExpressions;
 using Serilog;
 using StarfieldVT.Core.Filesystem;
 using StarfieldVT.Core.Models;
@@ -24,23 +25,31 @@ public class LuceneManager : IDisposable
     {
         { "master", new KeywordAnalyzer() }
     };
-    private readonly Analyzer _analyzer = new PerFieldAnalyzerWrapper(new StandardAnalyzer(AppLuceneVersion), PerFieldAnalyzers);
+    // The index holds every word. A search leaves out common English words ("the", "no"), unless it has no others.
+    private static readonly Analyzer EveryWord = new PerFieldAnalyzerWrapper(
+        new StandardAnalyzer(AppLuceneVersion, Lucene.Net.Analysis.Util.CharArraySet.Empty), PerFieldAnalyzers);
+    private static readonly Analyzer NoCommonWords = new PerFieldAnalyzerWrapper(new StandardAnalyzer(AppLuceneVersion), PerFieldAnalyzers);
+    // Punctuation in dialogue: a "?" that ends a word ("What?"), and a ":" that isn't after a field name ("Warning: combat").
+    private static readonly Regex Punctuation = new(@"\?+(?![\w?])|(?<!\b(?:dialogue|master|wemPath|voiceType)):", RegexOptions.CultureInvariant);
+    // A search with any of these besides that punctuation uses Lucene's patterns, such as "sh?p" or "*:*".
+    private static readonly char[] PatternSyntax = @"*?/\[]{}^~".ToCharArray();
     private readonly IndexWriterConfig _indexConfig;
     private readonly FSDirectory _dir;
     private readonly IndexWriter _writer;
-    private static readonly Lazy<LuceneManager> LazyInstance = new(() => new LuceneManager());
+    private static readonly Lazy<LuceneManager> LazyInstance = new(() => new LuceneManager(IndexPath));
 
     public static LuceneManager Instance() => LazyInstance.Value;
 
-    private LuceneManager()
+    /// <summary>Open or create the index in this folder. The tool uses <see cref="Instance"/>; tests use their own folder.</summary>
+    public LuceneManager(string indexPath)
     {
         try
         {
-            _indexConfig = new IndexWriterConfig(AppLuceneVersion, _analyzer)
+            _indexConfig = new IndexWriterConfig(AppLuceneVersion, EveryWord)
             {
                 OpenMode = OpenMode.CREATE_OR_APPEND
             };
-            _dir = FSDirectory.Open(IndexPath);
+            _dir = FSDirectory.Open(indexPath);
             _writer = new IndexWriter(_dir, _indexConfig);
             _writer.Commit();
         }
@@ -86,13 +95,14 @@ public class LuceneManager : IDisposable
 
     /// <summary>
     /// Parse what the user typed into the filter box. Lucene syntax (phrases, wildcards, AND/OR) works
-    /// when it is well formed; anything else, like a lone quote or bracket, is searched literally.
+    /// when it is well formed; anything else, like a lone quote or bracket, is searched literally. A
+    /// question mark after a word and a colon are punctuation, unless the search also uses patterns.
     /// </summary>
     public static Query ParseUserQuery(QueryParser parser, string searchText)
     {
         try
         {
-            return parser.Parse(searchText);
+            return parser.Parse(EscapePunctuation(searchText));
         }
         catch (ParseException)
         {
@@ -101,14 +111,45 @@ public class LuceneManager : IDisposable
         }
     }
 
+    private static string EscapePunctuation(string searchText) =>
+        Punctuation.Replace(searchText, "").IndexOfAny(PatternSyntax) >= 0
+            ? searchText
+            : Punctuation.Replace(searchText, match => QueryParserBase.Escape(match.Value));
+
+    /// <summary>The query for a search text. When it has only common words, such as "No", they are searched.</summary>
+    private static Query BuildTextQuery(string searchText)
+    {
+        var query = ParseUserQuery(new QueryParser(AppLuceneVersion, "dialogue", NoCommonWords), searchText);
+        return query is BooleanQuery { Clauses.Count: 0 }
+            ? ParseUserQuery(new QueryParser(AppLuceneVersion, "dialogue", EveryWord), searchText)
+            : query;
+    }
+
+    /// <summary>Lines of this voice type. Plugins spell the same voice type with different capital letters.</summary>
+    private static Query VoiceTypeQuery(IndexReader reader, string voiceType)
+    {
+        var query = new BooleanQuery { { new TermQuery(new Term("voiceType", voiceType)), Occur.SHOULD } };
+        var spellings = MultiFields.GetTerms(reader, "voiceType")?.GetEnumerator();
+        while (spellings != null && spellings.MoveNext())
+        {
+            var spelling = spellings.Term.Utf8ToString();
+            if (spelling != voiceType && spelling.Equals(voiceType, StringComparison.OrdinalIgnoreCase))
+            {
+                query.Add(new TermQuery(new Term("voiceType", spelling)), Occur.SHOULD);
+            }
+        }
+
+        return query;
+    }
+
     /// <param name="master">Restrict to this plugin, or search every plugin when null.</param>
-    /// <param name="voiceType">Restrict to this voice type, or search every voice type when null.</param>
+    /// <param name="voiceType">Restrict to this voice type in any capital letters, or search every voice type when null.</param>
     public IReadOnlyList<VoiceLine> FreeTextSearch(string searchText, string? master, string? voiceType)
     {
-        var parser = new QueryParser(AppLuceneVersion, "dialogue", _analyzer);
+        using var reader = DirectoryReader.Open(_dir);
         var boolQuery = new BooleanQuery
         {
-            { ParseUserQuery(parser, searchText), Occur.MUST }
+            { BuildTextQuery(searchText), Occur.MUST }
         };
 
         if (master != null)
@@ -118,12 +159,11 @@ public class LuceneManager : IDisposable
 
         if (voiceType != null)
         {
-            boolQuery.Add(new TermQuery(new Term("voiceType", voiceType)), Occur.MUST);
+            boolQuery.Add(VoiceTypeQuery(reader, voiceType), Occur.MUST);
         }
 
         Log.Debug("Searching with query: {Query}", boolQuery.ToString());
 
-        using var reader = DirectoryReader.Open(_dir);
         var searcher = new IndexSearcher(reader);
         var docs = searcher.Search(boolQuery, Math.Max(1, reader.MaxDoc));
 
