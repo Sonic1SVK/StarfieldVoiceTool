@@ -54,4 +54,44 @@ public class SettingsUpgradeTests
         Assert.False(back.ExportKeepFolders);
         Assert.False(back.ExportWriteCsv);
     }
+
+    [Fact]
+    public void SavedThemeIsReadBack()
+    {
+        using var dir = new TempDir();
+        var settingsFile = Path.Combine(dir.Path, "settings.json");
+        File.WriteAllText(settingsFile, "{\"UiTheme\":\"ModernDark\"}");
+
+        var manager = new SettingsManager(settingsFile);
+
+        Assert.Equal("ModernDark", manager.UiTheme);
+    }
+
+    [Fact]
+    public void SettingsFileWithoutThemeGivesClassic()
+    {
+        using var dir = new TempDir();
+        var settingsFile = Path.Combine(dir.Path, "settings.json");
+        File.WriteAllText(settingsFile, "{}");
+
+        var manager = new SettingsManager(settingsFile);
+
+        Assert.Equal("Classic", manager.UiTheme);
+    }
+
+    [Theory]
+    [InlineData("ModernDark")]
+    [InlineData("ModernLight")]
+    [InlineData("Classic")]
+    public void EveryThemeRoundTripsThroughSettingsFile(string theme)
+    {
+        using var dir = new TempDir();
+        var settingsFile = Path.Combine(dir.Path, "settings.json");
+
+        var writer = new SettingsManager(settingsFile);
+        writer.UiTheme = theme;
+        var reader = new SettingsManager(settingsFile);
+
+        Assert.Equal(theme, reader.UiTheme);
+    }
 }

@@ -33,6 +33,9 @@ public class AppSettings
     /// <summary>Bulk exports write list.csv. Since 0.10.0; shared by both tabs.</summary>
     public bool ExportWriteCsv { get; set; } = true;
 
+    /// <summary>Saved UI theme name; null/unset means Classic.</summary>
+    public string? UiTheme { get; set; }
+
     /// <summary>Settings format version; files from before 0.8.0 have none (0).</summary>
     public int SettingsVersion { get; set; }
 
@@ -54,18 +57,25 @@ public class AppSettings
 
 public class SettingsManager
 {
-    private static readonly string SettingsFilePath =
+    private static readonly string DefaultSettingsFilePath =
         Path.Combine(AppDataFolder.GetAppDataFolder(), "settings.json");
 
     private static readonly Lazy<SettingsManager> LazyInstance = new(() => new SettingsManager());
     public static SettingsManager Instance => LazyInstance.Value;
 
+    private readonly string _settingsFilePath;
     private AppSettings _settings;
 
-    private SettingsManager()
+    private SettingsManager() : this(DefaultSettingsFilePath)
     {
+    }
+
+    /// <summary>Load from an explicit settings file; tests use this so they never read or write the real settings.json.</summary>
+    internal SettingsManager(string settingsFilePath)
+    {
+        _settingsFilePath = settingsFilePath;
         _settings = Load();
-        if (File.Exists(SettingsFilePath) && _settings.Upgrade())
+        if (File.Exists(_settingsFilePath) && _settings.Upgrade())
         {
             Log.Information("Updated settings to version {Version}: \"Include voices from all mod archives and loose files\" is now on (the new default)",
                 AppSettings.CurrentVersion);
@@ -135,6 +145,16 @@ public class SettingsManager
         {
             if (_settings.ExportWriteCsv == value) return;
             _settings.ExportWriteCsv = value;
+            Save();
+        }
+    }
+
+    public string UiTheme
+    {
+        get => _settings.UiTheme ?? "Classic";
+        set
+        {
+            _settings.UiTheme = value;
             Save();
         }
     }
@@ -224,15 +244,15 @@ public class SettingsManager
     {
         try
         {
-            if (File.Exists(SettingsFilePath))
+            if (File.Exists(_settingsFilePath))
             {
-                var json = File.ReadAllText(SettingsFilePath);
+                var json = File.ReadAllText(_settingsFilePath);
                 return JsonSerializer.Deserialize<AppSettings>(json) ?? new AppSettings();
             }
         }
         catch (Exception ex)
         {
-            Log.Warning(ex, "Failed to load settings from {Path}", SettingsFilePath);
+            Log.Warning(ex, "Failed to load settings from {Path}", _settingsFilePath);
         }
 
         return new AppSettings();
@@ -242,16 +262,16 @@ public class SettingsManager
     {
         try
         {
-            var dir = Path.GetDirectoryName(SettingsFilePath);
+            var dir = Path.GetDirectoryName(_settingsFilePath);
             if (dir != null && !Directory.Exists(dir))
                 Directory.CreateDirectory(dir);
 
             var json = JsonSerializer.Serialize(_settings, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(SettingsFilePath, json);
+            File.WriteAllText(_settingsFilePath, json);
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "Failed to save settings to {Path}", SettingsFilePath);
+            Log.Error(ex, "Failed to save settings to {Path}", _settingsFilePath);
         }
     }
 }
