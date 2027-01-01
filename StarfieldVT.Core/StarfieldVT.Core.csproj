@@ -8,6 +8,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="StarfieldVT.Core.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="NVorbis" Version="1.0.0-rc.2" />
     <PackageReference Include="Lucene.Net" Version="4.8.0-beta00018" />
     <PackageReference Include="Lucene.Net.Analysis.Common" Version="4.8.0-beta00018" />

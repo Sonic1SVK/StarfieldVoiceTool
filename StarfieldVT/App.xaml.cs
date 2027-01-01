@@ -40,9 +40,6 @@ namespace StarfieldVT
 
             var isModern = theme is "ModernDark" or "ModernLight";
 
-            fluentTheme.Palettes.Remove(ThemeVariant.Dark);
-            fluentTheme.Palettes.Remove(ThemeVariant.Light);
-
             if (isModern)
             {
                 fluentTheme.Palettes[ThemeVariant.Dark] = BuildDarkPalette();
@@ -61,7 +58,10 @@ namespace StarfieldVT
 
         private static ColorPaletteResources BuildDarkPalette() => new()
         {
-            Accent = Color.Parse("#FF38BDF8"),
+            // Also drives the text-selection and selected-row highlight (SystemControlHighlightAccentBrush).
+            // The lighter sky #38BDF8 put near-white text on a near-light highlight (~2:1 contrast);
+            // sky-800 #0369A1 keeps the blue accent while giving ~5.4:1 for selected text.
+            Accent = Color.Parse("#FF0369A1"),
             RegionColor = Color.Parse("#FF141922"),
             AltHigh = Color.Parse("#FF1E2532"),
             AltLow = Color.Parse("#FF10141C"),
@@ -141,7 +141,6 @@ namespace StarfieldVT
 
         public override void OnFrameworkInitializationCompleted()
         {
-            ApplyTheme(SettingsManager.Instance.UiTheme);
             var args = (ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Args ?? Array.Empty<string>();
             var options = StartupOptions.Parse(args);
 
@@ -165,6 +164,9 @@ namespace StarfieldVT
                     fileSizeLimitBytes: 524288000);
             }
             Log.Logger = config.CreateLogger();
+
+            // After the logger exists: reading a damaged settings file logs a warning while loading the theme.
+            ApplyTheme(SettingsManager.Instance.UiTheme);
 
             Log.Information("Starfield Voice Tool {Version} starting on {OS} ({Arch})",
                 StarfieldVT.Core.AboutInfo.Version(typeof(App).Assembly),
