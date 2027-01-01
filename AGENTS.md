@@ -46,7 +46,7 @@ Release (Windows PowerShell, in the extracted folder; wait until the window show
 ```
 (In cmd: `.\StarfieldVT.exe --log "%TEMP%\starfieldvt-check.log"`. On Linux: `./StarfieldVT --log /tmp/starfieldvt-check.log`.)
 
-The first line of that log is `Starfield Voice Tool <version> starting on ...`, and on the first start (or after **File** → **Delete Cache**) loading ends with a line `Found <N> lines in <S> seconds`. That first load takes about 20 seconds to a few minutes; later starts log `Loading cache from ...` instead and are quick. Lines with `[ERR]` mean something failed; section 6 lists what to search for.
+The log starts with the line `Starfield Voice Tool <version> starting on ...`. A message about the settings can come before it, when `settings.json` is damaged or was saved by a version before 0.8.0. On the first start (or after **File** → **Delete Cache**) loading ends with a line `Found <N> lines in <S> seconds`. That first load takes about 20 seconds to a few minutes; later starts log `Loading cache from ...` instead and are quick. Lines with `[ERR]` mean something failed; section 6 lists what to search for.
 
 Source:
 ```
@@ -71,6 +71,7 @@ To also check conversion on real files, set `STARFIELDVT_TEST_WEM_DIR` to a fold
 | Choose another game folder | In the app: **File** → **Set Game Path** (the folder must contain `Starfield.esm`) |
 | Read a Mod Organizer 2 profile (Windows only, beta) | In the app: **File** → **Set Game Path**, then the instance folder (with `ModOrganizer.ini`; its selected profile is used) or one profile folder (with `modlist.txt`). In a script: `.\starfieldvt-export.exe voices --list --game "<instance or profile folder>"` |
 | Mod voices packed outside `- Voices` archives (e.g. `- Main.ba2`) or as loose files | Read by default. **Options** → **Include voices from all mod archives and loose files** turns that off (reads only `- Voices` archives, slightly faster) |
+| Change the colors of the window | In the app: **Options** → **Theme**. Classic is the default and follows the system. The choice is saved as `UiTheme` in `settings.json` (`Classic`, `ModernDark` or `ModernLight`) |
 | A plugin seems missing | Plugins are listed by file name (a Creation's file name can differ from its title: Watchtower is `kinggathcreations_spaceship.esm`), and only plugins with voiced lines are listed. Check the option above, then search the log for `skipped` |
 | Rebuild the voice line list | In the app: **File** → **Delete Cache**; or delete `cache.json` and `index\` (section 6) |
 | Find the log, or details for a bug report | In the app: **Help** → **Open Log Folder**; **Help** → **About Starfield Voice Tool** → **Copy details** (version, OS, Data folder, log location) |

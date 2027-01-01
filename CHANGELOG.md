@@ -2,6 +2,22 @@
 
 All versions of Starfield Voice Tool, newest first. Each version's section is also its release notes on GitHub.
 
+## Unreleased
+
+### Themes
+
+- The window has two new color themes. Choose **Options** → **Theme** and then **Modern Dark (Starfield)** or **Modern Light**. Sonic1SVK wrote this feature.
+- **Classic (System Default)** is the look that the window had before, and it stays the default. Nothing changes until you choose another theme.
+- The tool remembers your theme for the next start.
+
+### Example
+
+```
+Options > Theme > Modern Dark (Starfield)
+                  Modern Light
+                  Classic (System Default)
+```
+
 ## 0.12.0-beta.1 (2026-12-30)
 
 ### What's new

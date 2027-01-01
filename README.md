@@ -49,6 +49,7 @@ Leave out `--list` and add `--out <folder>` to write the `.wav` files; see [Bulk
    * A search for several words finds lines with any of them. The closest matches come first.
    * A `?` at the end of a word is a question mark, so `What?` finds the word "what". Inside a word it stands for any one letter, as in `sh?p`. A search that uses such a pattern, or a `*`, is read as Lucene syntax throughout.
    * Common words such as `the` and `no` are left out of a search that has other words. On their own they are searched.
+8. **Themes.** **Options** → **Theme** changes the colors of the window. **Classic (System Default)** is the default and follows your system's light or dark setting. **Modern Dark (Starfield)** is always dark, and **Modern Light** is always light. Sonic1SVK wrote the themes. They are new since 0.12.0-beta.1, so that beta doesn't have them yet.
 
 ## Mod Organizer 2
 On Windows, the tool can read a Mod Organizer 2 profile directly. You don't have to start it from Mod Organizer 2. This is new in 0.12.0 and still a beta, so please [report](https://github.com/taosecurity/StarfieldVoiceTool/issues) what doesn't work. If you don't use Mod Organizer 2, nothing changes for you.

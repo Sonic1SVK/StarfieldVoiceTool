@@ -1,5 +1,14 @@
 # StarfieldVoiceTool: audits
 
+## Review of the themes (2027-01-01)
+
+- The themes are Sonic1SVK's pull request #2. The code review (`/code-review high`) and the security review (`/security-review`) took two rounds, on 2026-12-30 and 2027-01-01.
+- Round 1 led to four fixes in the pull request and one in the notices file. The library for the Linux file windows has its security fix, a damaged settings file is named in the log again, selected text in Modern Dark is easy to read, and the theme setting has tests.
+- Round 2 checked only those fixes. It found one untrue sentence in AGENTS.md about the first line of the log, which is corrected.
+- Security review: no vulnerabilities in either round.
+- Kept as leftovers: the colors and the order of the first log lines have no automatic test and were checked by running the program. Selected text in a text box in Modern Light has a contrast of 4.4 to 1, just under the usual 4.5.
+- Not tested: the themes on a real desktop with real voice lines on Windows.
+
 ## Review of 0.12.0-beta.1 (2026-12-30)
 
 - The Mod Organizer 2 support is Sonic1SVK's pull request #1. Its code review (`/code-review high`) and security review (`/security-review`) took five rounds on 2026-12-30, after a first full review of its first eleven commits on 2026-12-26. The search fixes and the Lucene update had their own reviews before they went to `main`.
